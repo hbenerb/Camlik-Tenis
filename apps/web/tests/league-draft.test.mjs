@@ -242,5 +242,7 @@ test("season labels are fixed to November 2026 through October 2027", () => {
   assert.equal(leagueMonthLabel(1), "Aralık 2026");
   assert.equal(leagueMonthLabel(2), "Ocak 2027");
   assert.equal(leagueMonthLabel(11), "Ekim 2027");
+  assert.equal(leagueMonthLabel(0, "2027-02-01"), "Şubat 2027");
+  assert.equal(leagueMonthLabel(11, "2027-02-01"), "Ocak 2028");
   for (const index of [-1, 12, 0.5, NaN]) assert.throws(() => leagueMonthLabel(index));
 });

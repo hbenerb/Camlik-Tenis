@@ -120,6 +120,9 @@ import type {
 import { TournamentRoundFields } from "@/components/tournament-round-fields";
 import { TOURNAMENT_ROUND_LABELS } from "@/lib/tournament-finals";
 import { inferTournamentRoundSelection, validateTournamentRoundSelection } from "@/lib/tournament-round-selection";
+import { DefiligPanel } from "@/components/defilig-panel";
+import { LeagueSettingsForm } from "@/components/league-settings-form";
+import { DEFILIG_COLOR } from "@/lib/defilig";
 import { LeagueDraftPanel } from "@/components/league-draft-panel";
 import { LEAGUE_COLOR, LEAGUE_DRAFT_ID, prepareLeagueCategories } from "@/lib/league-draft";
 import type { LeagueCategoryDraft, LeagueDraft } from "@/lib/league-draft";
@@ -128,6 +131,7 @@ type AppTab =
   | "calendar"
   | "tournaments"
   | "league"
+  | "defilig"
   | "reservations"
   | "messages"
   | "profile"
@@ -137,7 +141,7 @@ type ThemeMode = "light" | "dark";
 type DayAvailability = "past" | "bookable" | "future";
 type MatchType = "singles" | "doubles" | "lesson" | "tournament";
 type MatchReservationType = "singles" | "doubles";
-type AdminTab = "settings" | "members" | "reports" | "tournaments";
+type AdminTab = "settings" | "members" | "reports" | "tournaments" | "league" | "defilig";
 type AdminReportRange = ReportWorkbookRange;
 type AdminReportSortField =
   | "date"
@@ -343,6 +347,8 @@ const adminTabLabels: Record<AdminTab, string> = {
   members: "Üyeler",
   reports: "Raporlar",
   tournaments: "Turnuvalar",
+  league: "Lig",
+  defilig: "Defilig",
 };
 
 const reportRangeLabels: Record<AdminReportRange, string> = {
@@ -2760,7 +2766,7 @@ export function ClubApp() {
         setLeagueError(null);
         setIsLeagueLoading(false);
         setProfile(null);
-        setActiveTab((current) => current === "league" ? "calendar" : current);
+        setActiveTab((current) => current === "league" || current === "defilig" ? "calendar" : current);
       }
       setUser((current) => current?.id === nextUser?.id ? current : nextUser);
     }
@@ -5742,10 +5748,10 @@ export function ClubApp() {
     ? "profile"
     : isGuest && activeTab !== "calendar" && activeTab !== "tournaments"
       ? "calendar"
-      : activeTab === "league" && (!isAdmin(profile) || profile?.id !== user?.id)
+      : (activeTab === "league" || activeTab === "defilig") && (!isAdmin(profile) || profile?.id !== user?.id)
         ? "calendar"
         : activeTab;
-  const isTournamentView = visibleActiveTab === "tournaments" || visibleActiveTab === "league";
+  const isTournamentView = visibleActiveTab === "tournaments" || visibleActiveTab === "league" || visibleActiveTab === "defilig";
 
   return (
     <main
@@ -5824,7 +5830,7 @@ export function ClubApp() {
             selectedTournamentId={null}
             tournaments={tournamentShortcuts}
           />
-          {isAdmin(profile) ? <LeagueShortcutButton onOpen={() => setActiveTab("league")} /> : null}
+          {isAdmin(profile) ? <><LeagueShortcutButton onOpen={() => setActiveTab("league")} name={leagueDraft?.name} /><DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /></> : null}
           <nav className="grid grid-cols-3 gap-1.5 lg:flex lg:flex-col lg:justify-start lg:gap-2">
             <NavButton
               icon={<CalendarDays size={22} />}
@@ -5887,7 +5893,7 @@ export function ClubApp() {
                   selectedTournamentId={null}
                   tournaments={tournamentShortcuts}
                 />
-                {isAdmin(profile) ? <LeagueShortcutButton onOpen={() => setActiveTab("league")} /> : null}
+                {isAdmin(profile) ? <><LeagueShortcutButton onOpen={() => setActiveTab("league")} name={leagueDraft?.name} /><DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /></> : null}
               </div>
               {isGuest && visibleActiveTab !== "calendar" ? (
                 <nav className="mb-3 grid grid-cols-1 gap-1.5 lg:hidden">
@@ -6003,6 +6009,10 @@ export function ClubApp() {
             />
           ) : null}
 
+          {visibleActiveTab === "defilig" && isAdmin(profile) && user ? (
+            <DefiligPanel key={user.id} userId={user.id} admin onBack={() => setActiveTab("calendar")} />
+          ) : null}
+
           {visibleActiveTab === "league" && isAdmin(profile) ? (
             <LeagueDraftPanel
               draft={leagueDraft}
@@ -6070,12 +6080,15 @@ export function ClubApp() {
           ) : null}
 
           {!isLoading && !isGuest && user && visibleActiveTab === "messages" ? (
+            <div className="space-y-6">
+            <DefiligPanel key={`${user.id}:${profile?.app_role}`} userId={user.id} admin={isAdmin(profile)} />
             <MessagesPanel
               currentTime={currentTime}
               notifications={userNotifications}
               onRefresh={refreshMessages}
               userId={user.id}
             />
+            </div>
           ) : null}
 
           {!isLoading && visibleActiveTab === "profile" && profile ? (
@@ -6094,6 +6107,16 @@ export function ClubApp() {
 
           {!isLoading && visibleActiveTab === "admin" && profile && isAdmin(profile) ? (
             <AdminPanel
+              leagueAdmin={<>
+                {leagueDraft ? <LeagueSettingsForm draft={leagueDraft} onSave={async (name, seasonStart, revision) => {
+                  if (!supabase) throw new Error("Lig bağlantısı kurulamadı.");
+                  const { error } = await supabase.rpc("save_league_settings", { p_id: LEAGUE_DRAFT_ID, p_name: name, p_season_start: seasonStart, p_expected_revision: revision });
+                  if (error) throw new Error(error.message);
+                  await loadLeagueData();
+                }} /> : null}
+                <LeagueDraftPanel draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onSave={saveLeagueDraft} onReload={() => { void loadLeagueData(); }} onBack={() => setActiveTab("calendar")} />
+              </>}
+              defiligAdmin={user ? <DefiligPanel key={user.id} userId={user.id} admin settingsMode members={members} /> : null}
               adminNotifications={adminNotifications}
               courts={courts}
               currentProfile={profile}
@@ -7569,6 +7592,8 @@ function ProfilePanel({
 }
 
 function AdminPanel({
+  leagueAdmin,
+  defiligAdmin,
   adminNotifications,
   courts,
   currentProfile,
@@ -7594,6 +7619,8 @@ function AdminPanel({
   settingsDraft,
   tournaments,
 }: {
+  leagueAdmin: ReactNode;
+  defiligAdmin: ReactNode;
   adminNotifications: AppNotification[];
   courts: Court[];
   currentProfile: Profile;
@@ -7712,7 +7739,7 @@ function AdminPanel({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="grid grid-cols-4 rounded-md border border-[#cfc8b8] bg-white p-1">
+      <div className="grid grid-cols-3 rounded-md border border-[#cfc8b8] bg-white p-1 sm:grid-cols-6">
         {(Object.keys(adminTabLabels) as AdminTab[]).map((tab) => (
           <button
             className={`h-10 min-w-0 rounded px-1 text-xs font-semibold min-[380px]:px-2 min-[380px]:text-sm ${
@@ -7728,6 +7755,9 @@ function AdminPanel({
           </button>
         ))}
       </div>
+
+      {adminTab === "league" ? leagueAdmin : null}
+      {adminTab === "defilig" ? defiligAdmin : null}
 
       {adminTab === "settings" ? (
         <>
@@ -11242,7 +11272,13 @@ function TournamentMatchEditDialog({
   );
 }
 
-function LeagueShortcutButton({ onOpen }: { onOpen: () => void }) {
+function DefiligShortcutButton({ onOpen }: { onOpen: () => void }) {
+  return <button type="button" onClick={onOpen} className="tournament-shortcut-button mb-3 flex min-h-28 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold text-white transition hover:opacity-90 lg:min-h-14 lg:py-2" style={{ backgroundColor: DEFILIG_COLOR, borderColor: DEFILIG_COLOR, "--tournament-button-depth": darkenHexColor(DEFILIG_COLOR) } as CSSProperties}>
+    <Trophy className="size-16 shrink-0 lg:size-9" aria-hidden="true" /><span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5"><span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Defilig</span><span className="text-xs font-medium opacity-90 lg:text-[10px]">Sıralama ve maç teklifleri</span></span>
+  </button>;
+}
+
+function LeagueShortcutButton({ onOpen, name }: { onOpen: () => void; name?: string }) {
   return (
     <button
       className="tournament-shortcut-button mb-3 flex min-h-28 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold text-white transition hover:opacity-90 lg:min-h-14 lg:py-2"
@@ -11253,7 +11289,7 @@ function LeagueShortcutButton({ onOpen }: { onOpen: () => void }) {
       <Trophy className="size-16 shrink-0 lg:size-9" aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5">
         <span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Lig</span>
-        <span className="text-xs font-medium opacity-90 lg:text-[10px]">Taslak · Kasım 2026–Ekim 2027</span>
+        <span className="text-xs font-medium opacity-90 lg:text-[10px]">{name ?? "12 aylık lig taslağı"}</span>
       </span>
     </button>
   );

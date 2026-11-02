@@ -212,10 +212,12 @@ export function leagueEntryGroup(category: LeagueCategoryDraft, entryId: string)
   return null;
 }
 
-export function leagueMonthLabel(index: number): string {
+export function leagueMonthLabel(index: number, seasonStart = LEAGUE_SEASON_START): string {
   if (!Number.isSafeInteger(index) || index < 0 || index >= LEAGUE_MONTH_COUNT) throw new Error("Lig ayı geçersiz.");
+  const start = new Date(`${seasonStart.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(start.getTime())) throw new Error("Lig sezon başlangıcı geçersiz.");
   return new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" })
-    .format(new Date(Date.UTC(2026, 10 + index, 1)));
+    .format(new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1)));
 }
 
 export function createLeagueDraft(tournament: TournamentWithDetails, capturedAt = new Date().toISOString()): LeagueDraft {

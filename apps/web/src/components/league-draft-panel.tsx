@@ -191,7 +191,8 @@ function LeagueDraftEditor({
       </div>
 
       <header className="min-w-0 rounded-lg border border-[#2563eb]/35 bg-[var(--theme-surface)] p-4 sm:p-5">
-        <h2 className="text-xl font-bold leading-snug sm:text-2xl">Lig Taslağı <span className="font-normal">· Kasım 2026–Ekim 2027</span></h2>
+        <h2 className="text-xl font-bold leading-snug sm:text-2xl">{source.name}</h2>
+        <p className="mt-1 text-sm text-[var(--theme-muted)]">{leagueMonthLabel(0, source.season_start)} – {leagueMonthLabel(11, source.season_start)}</p>
         <p className="mt-2 text-sm leading-relaxed text-[var(--theme-muted)]">
           {categories.length} kategori · {totalEntrants} katılımcı/çift · {issues.length ? "Fikstür için grup kapasitelerini tamamlayın" : `${totalEntrants / 2} maç/ay · ${totalMatches} maç`}
         </p>
@@ -243,7 +244,7 @@ function LeagueDraftEditor({
 
       <fieldset className="min-w-0 space-y-3" disabled={isSaving || isLoading}>
         <legend className="sr-only">Lig kategorileri ve düzenlemeleri</legend>
-        {categories.map((category) => <LeagueCategoryEditor category={category} key={category.key} monthCount={source.month_count} onChange={updateCategory} />)}
+        {categories.map((category) => <LeagueCategoryEditor category={category} key={category.key} monthCount={source.month_count} seasonStart={source.season_start} onChange={updateCategory} />)}
       </fieldset>
       <p className="text-xs leading-relaxed text-[var(--theme-muted)]">Her katılımcı/çift ayda kendi grubundan bir rakiple oynar. Tüm rakiplerle eşleşme tamamlanınca rövanş döngüsü başlar.</p>
     </section>
@@ -253,10 +254,12 @@ function LeagueDraftEditor({
 function LeagueCategoryEditor({
   category,
   monthCount,
+  seasonStart,
   onChange,
 }: {
   category: LeagueCategoryDraft;
   monthCount: number;
+  seasonStart: string;
   onChange: (category: LeagueCategoryDraft) => void;
 }) {
   const [month, setMonth] = useState(0);
@@ -356,7 +359,7 @@ function LeagueCategoryEditor({
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="min-w-0 text-xs font-semibold">Ay
                 <select aria-label={`${category.name} maç ayı`} className="input mt-1" onChange={(event) => setMonth(Number(event.target.value))} value={month}>
-                  {Array.from({ length: monthCount }, (_, index) => <option key={index} value={index}>{leagueMonthLabel(index)}</option>)}
+                  {Array.from({ length: monthCount }, (_, index) => <option key={index} value={index}>{leagueMonthLabel(index, seasonStart)}</option>)}
                 </select>
               </label>
               <label className="min-w-0 text-xs font-semibold">Grup
@@ -368,8 +371,8 @@ function LeagueCategoryEditor({
             </div>
             {issue ? <p className="rounded-md bg-[var(--theme-warning-bg)] p-3 text-sm leading-relaxed text-[var(--theme-warning-text)]">Maç önizlemesi için grup kapasitesini katılımcı sayısına eşitleyin.</p> : (
               <>
-                <p aria-live="polite" className="text-xs text-[var(--theme-muted)]">{leagueMonthLabel(month)} · {matches.length} maç</p>
-                <ul aria-label={`${category.name} ${leagueMonthLabel(month)} maçları`} className="grid min-w-0 gap-2 lg:grid-cols-2">
+                <p aria-live="polite" className="text-xs text-[var(--theme-muted)]">{leagueMonthLabel(month, seasonStart)} · {matches.length} maç</p>
+                <ul aria-label={`${category.name} ${leagueMonthLabel(month, seasonStart)} maçları`} className="grid min-w-0 gap-2 lg:grid-cols-2">
                   {matches.map((match) => (
                     <li className="min-w-0 rounded-md border border-[var(--theme-border)] p-3" key={match.id}>
                       <p className="mb-2 text-[11px] font-semibold text-[var(--theme-muted)]">Grup {match.group_number}</p>

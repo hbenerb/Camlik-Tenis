@@ -22,6 +22,7 @@
   --theme-score-accent-border: #22c55e;
   --theme-warning-bg: #fff8df;
   --theme-warning-text: #5f4b19;
+  --theme-defilig-text: #c2410c;
   --theme-primary: #237000;
   --theme-primary-hover: #1f6500;
 }
@@ -69,6 +70,7 @@ body {
   --theme-score-accent-border: #22c55e;
   --theme-warning-bg: #3c3118;
   --theme-warning-text: #ffe0a1;
+  --theme-defilig-text: #fb923c;
   --theme-primary: #237000;
   --theme-primary-hover: #2b8500;
   color-scheme: dark;

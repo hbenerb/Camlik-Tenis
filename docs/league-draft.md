@@ -16,6 +16,8 @@ Sıralama ardışık gruplara bölünür. Grup 1 toplam grup sayısı kadar puan
 
 ## Veri erişimi ve kayıt
 
+Admin Panel → **Lig** alanında lig adı, sezon başlangıç ayı, katılımcı sıralaması ve grup kapasiteleri düzenlenir. Ay etiketleri kayıtlı sezon başlangıcını izler. **Defilig** ayrı bir yönetim alanı ve bağımsız sıralama kopyasıdır; ayrıntılar [Defilig belgesinde](defilig.md).
+
 - `league_drafts` sezonu, kaynak kopyalama tarihini ve revizyonu saklar; `league_draft_categories` beş kategori kopyasını saklar. Her iki tabloda admin RLS politikaları vardır; misafire tablo veya RPC izni verilmez.
 - `read_league_draft(p_id)` tek bir veritabanı anlık görüntüsünden başlık ve kategorileri birlikte okur.
 - `save_league_draft(p_id, p_expected_revision, p_categories)` kaynak katılımcıları/partnerleri korur, grupları doğrular, 12 aylık fikstürü yeniden üretir ve bütün kategorileri tek işlemde kaydeder. Eski revizyon `40001` hatasıyla reddedilir.
