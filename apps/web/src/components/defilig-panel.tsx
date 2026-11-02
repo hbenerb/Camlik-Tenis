@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Info, Plus } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { defiligStatusLabels, defiligTargets, isDefiligOpen, type DefiligChallenge, type DefiligEntry, type DefiligSnapshot } from "@/lib/defilig";
+import { DEFILIG_COLOR, defiligStatusLabels, defiligTargets, isDefiligOpen, type DefiligChallenge, type DefiligEntry, type DefiligSnapshot } from "@/lib/defilig";
 import { CompetitionDialog, CompetitionTabs } from "@/components/competition-ui";
 import { CompetitionMatchHistory } from "@/components/competition-match-history";
 import type { CompetitionMatch } from "@/lib/competition-matches";
 import type { Profile } from "@/lib/types";
 
-const orangeButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#c2410c] px-4 py-2 text-sm font-bold text-white hover:bg-[#9a3412] disabled:opacity-40";
+const orangeButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#ea580c] px-4 py-2 text-sm font-bold text-white hover:bg-[#f97316] disabled:opacity-40";
 const box = "min-w-0 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4 sm:p-5";
 const dateLabel = (value: string) => new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(value));
 type Command = (action: string, payload: Record<string, unknown>) => Promise<boolean>;
@@ -78,7 +78,7 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
     {loaded && !snapshot && admin ? <p className={box}>Defilig listesi henüz hazırlanmadı.</p> : null}
     {snapshot ? <>
       <button type="button" className={`${orangeButton} w-full`} onClick={() => setOfferOpen(true)}><Plus size={18} aria-hidden="true" /> Maç Teklifi</button>
-      <CompetitionTabs value={tab} onChange={setTab} color="#c2410c" />
+      <CompetitionTabs value={tab} onChange={setTab} color={DEFILIG_COLOR} />
       {infoOpen ? <CompetitionDialog title="Defilig hakkında" onClose={() => setInfoOpen(false)}>
       <div className={box}>
         <p className="text-sm leading-6">Kendi kategorinizde en fazla <strong>{snapshot.settings.max_rank_gap} sıra</strong> üstünüzdeki bir rakibe teklif verin. Alttaki oyuncu kazanırsa rakibinin sırasına yerleşir; aradakiler birer sıra aşağı kayar. Üstteki oyuncu kazanırsa sıralama korunur.</p>
@@ -113,7 +113,7 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
         player1: byId.get(c.challenger_id)?.display_name ?? "Oyuncu", player2: byId.get(c.defender_id)?.display_name ?? "Oyuncu",
         winner: byId.get(c.winner_id ?? "")?.display_name ?? "", score: c.score ?? "", playedAt: c.played_at ?? c.completed_at,
         dateLabel: c.played_at ? undefined : "Sonuç tarihi", venue: c.venue,
-      } satisfies CompetitionMatch))} categories={snapshot.ladders} color="#c2410c" /> : null}
+      } satisfies CompetitionMatch))} categories={snapshot.ladders} color={DEFILIG_COLOR} /> : null}
       {offerOpen ? <CompetitionDialog title="Maç Teklifi" onClose={() => setOfferOpen(false)} busy={busy}>
         {error ? <p role="alert" className="text-sm text-[var(--theme-warning-text)]">{error}</p> : null}
         <label className="block text-sm font-semibold">Kategori<select className="input mt-1" value={ladder?.id ?? ""} onChange={event => setCategory(event.target.value)}>{snapshot.ladders.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
