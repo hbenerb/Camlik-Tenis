@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Info, Plus } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { defiligStatusLabels, defiligTargets, isDefiligOpen, type DefiligChallenge, type DefiligEntry, type DefiligSnapshot } from "@/lib/defilig";
+import { CompetitionDialog, CompetitionTabs } from "@/components/competition-ui";
+import { CompetitionMatchHistory } from "@/components/competition-match-history";
+import type { CompetitionMatch } from "@/lib/competition-matches";
 import type { Profile } from "@/lib/types";
 
 const orangeButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#c2410c] px-4 py-2 text-sm font-bold text-white hover:bg-[#9a3412] disabled:opacity-40";
@@ -19,6 +22,9 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState("");
+  const [tab, setTab] = useState<"standings" | "matches">("standings");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
   const mounted = useRef(false);
   const requestVersion = useRef(0);
   const mutating = useRef(false);
@@ -61,21 +67,25 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
     .sort((a, b) => a[1].localeCompare(b[1], "tr"));
 
   return <section aria-label={settingsMode ? "Defilig yönetimi" : "Defilig"} className="min-w-0 space-y-4">
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-2 sm:gap-3">
       {onBack ? <button type="button" className="secondary-button gap-2" onClick={onBack}><ArrowLeft size={16} /> Geri</button> : null}
-      <h2 className="text-xl font-bold">{admin ? snapshot?.settings.title ?? "Defilig" : "Defilig tekliflerim"}</h2>
-      {admin ? <span className="flex items-center gap-1 text-xs text-[var(--theme-muted)]"><ShieldCheck size={14} /> Yalnızca adminler</span> : null}
-      <button type="button" disabled={busy} onClick={() => void load()} className="secondary-button ml-auto gap-2"><RefreshCw size={15} /> Yenile</button>
+      <h2 className="min-w-0 truncate text-xl font-bold">{admin ? snapshot?.settings.title ?? "Defilig" : "Defilig tekliflerim"}</h2>
+      {admin ? <span className="shrink-0 text-xs text-[var(--theme-muted)]">Admin</span> : null}
+      <button type="button" aria-label="Defilig hakkında" disabled={!snapshot} onClick={() => setInfoOpen(true)} className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--theme-muted)] hover:bg-[var(--theme-muted-surface)]"><Info aria-hidden="true" size={22} /></button>
     </div>
-    {error ? <p role="alert" className={`${box} text-[var(--theme-warning-text)]`}>{error} <span>Güncel liste için Yenile’yi kullanın.</span></p> : null}
+    {error ? <p role="alert" className={`${box} text-[var(--theme-warning-text)]`}>{error} <span>Güncel liste için üstteki sayfa yenileme düğmesini kullanın.</span></p> : null}
     {!loaded ? <p role="status">Defilig yükleniyor…</p> : null}
     {loaded && !snapshot && admin ? <p className={box}>Defilig listesi henüz hazırlanmadı.</p> : null}
     {snapshot ? <>
+      <button type="button" className={`${orangeButton} w-full`} onClick={() => setOfferOpen(true)}><Plus size={18} aria-hidden="true" /> Maç Teklifi</button>
+      <CompetitionTabs value={tab} onChange={setTab} color="#c2410c" />
+      {infoOpen ? <CompetitionDialog title="Defilig hakkında" onClose={() => setInfoOpen(false)}>
       <div className={box}>
         <p className="text-sm leading-6">Kendi kategorinizde en fazla <strong>{snapshot.settings.max_rank_gap} sıra</strong> üstünüzdeki bir rakibe teklif verin. Alttaki oyuncu kazanırsa rakibinin sırasına yerleşir; aradakiler birer sıra aşağı kayar. Üstteki oyuncu kazanırsa sıralama korunur.</p>
         <p className="mt-2 text-xs text-[var(--theme-muted)]">Yanıt süresi: {snapshot.settings.response_hours} saat · Kabulden sonra maç süresi: {snapshot.settings.match_days} gün · Sonuç rakip onayıyla veya admin kararıyla kesinleşir.</p>
         {!snapshot.settings.enabled ? <p className="mt-2 text-sm font-semibold text-[var(--theme-defilig-text)]">Oyuncu teklifleri kapalı. Adminler listeyi ve maçları hazırlayabilir.</p> : null}
       </div>
+      </CompetitionDialog> : null}
       {settingsMode && manager ? <>
         <DefiligSettingsForm snapshot={snapshot} busy={busy} command={command} />
         <details className={box}><summary className="cursor-pointer font-bold">Oyuncu hesaplarını eşleştir ({snapshot.accounts.length}/{players.length})</summary>
@@ -87,7 +97,7 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
             </select></label>)}</div>
         </details>
       </> : null}
-      <div className={box}>
+      {tab === "standings" ? <div className={box}>
         <label className="block text-sm font-semibold">Kategori<select className="input mt-2" value={ladder?.id ?? ""} onChange={event => setCategory(event.target.value)}>
           {snapshot.ladders.map(item => <option key={item.id} value={item.id}>{item.name} ({item.entries.length})</option>)}
         </select></label>
@@ -97,12 +107,22 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
             onClick={() => { const ids = ladder.entries.map(e => e.id); [ids[index], ids[index + direction]] = [ids[index + direction], ids[index]]; void command("reorder", { ladder_id: ladder.id, entry_ids: ids }); }}>
             {direction < 0 ? <ArrowUp size={15} /> : <ArrowDown size={15} />}</button>)}</div> : null}
         </li>)}</ol>
-      </div>
-      {ladder ? <OfferForm key={ladder.id} entries={ladder.entries} snapshot={snapshot} manager={manager} busy={busy} command={command} /> : null}
-      <div className="space-y-3"><h3 className="text-lg font-bold">Teklifler ve maçlar</h3>
-        {snapshot.challenges.length === 0 ? <p className={`${box} text-sm`}>Henüz teklif yok.</p> : snapshot.challenges.map(challenge => <ChallengeCard key={`${challenge.id}:${challenge.status}:${challenge.score ?? ""}`} challenge={challenge} byId={byId} manager={manager} busy={busy} command={command} />)}
-      </div>
-      {manager ? <p className="text-xs text-[var(--theme-muted)]">Kaynak: {snapshot.settings.source_tournament_name} · {entries.length} katılımcı/çift · Defilig sıralaması Lig’den bağımsız saklanır.</p> : null}
+      </div> : null}
+      {tab === "matches" ? <CompetitionMatchHistory matches={snapshot.challenges.filter(c => c.status === "completed").map(c => ({
+        id: c.id, categoryId: c.ladder_id, categoryName: snapshot.ladders.find(l => l.id === c.ladder_id)?.name ?? "Defilig",
+        player1: byId.get(c.challenger_id)?.display_name ?? "Oyuncu", player2: byId.get(c.defender_id)?.display_name ?? "Oyuncu",
+        winner: byId.get(c.winner_id ?? "")?.display_name ?? "", score: c.score ?? "", playedAt: c.played_at ?? c.completed_at,
+        dateLabel: c.played_at ? undefined : "Sonuç tarihi", venue: c.venue,
+      } satisfies CompetitionMatch))} categories={snapshot.ladders} color="#c2410c" /> : null}
+      {offerOpen ? <CompetitionDialog title="Maç Teklifi" onClose={() => setOfferOpen(false)} busy={busy}>
+        {error ? <p role="alert" className="text-sm text-[var(--theme-warning-text)]">{error}</p> : null}
+        <label className="block text-sm font-semibold">Kategori<select className="input mt-1" value={ladder?.id ?? ""} onChange={event => setCategory(event.target.value)}>{snapshot.ladders.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {ladder ? <OfferForm key={ladder.id} entries={ladder.entries} snapshot={snapshot} manager={manager} busy={busy} command={command} /> : null}
+        <h4 className="font-bold">Aktif teklifler ve maçlar</h4>
+        {snapshot.challenges.filter(c => isDefiligOpen(c.status)).map(challenge => <ChallengeCard key={`${challenge.id}:${challenge.status}:${challenge.score ?? ""}`} challenge={challenge} byId={byId} manager={manager} busy={busy} command={command} />)}
+        {!snapshot.challenges.some(c => isDefiligOpen(c.status)) ? <p className="text-sm text-[var(--theme-muted)]">Aktif teklif veya bekleyen maç yok.</p> : null}
+      </CompetitionDialog> : null}
+      {manager && settingsMode ? <p className="text-xs text-[var(--theme-muted)]">Kaynak: {snapshot.settings.source_tournament_name} · {entries.length} katılımcı/çift · Defilig sıralaması Lig’den bağımsız saklanır.</p> : null}
     </> : null}
   </section>;
 }
@@ -153,6 +173,10 @@ function OfferForm({ entries, snapshot, manager, busy, command }: { entries: Def
 function ChallengeCard({ challenge: c, byId, manager, busy, command }: { challenge: DefiligChallenge; byId: Map<string, DefiligEntry>; manager: boolean; busy: boolean; command: Command }) {
   const a = byId.get(c.challenger_id); const b = byId.get(c.defender_id);
   const [winner, setWinner] = useState(c.winner_id ?? c.challenger_id); const [score, setScore] = useState(c.score ?? "");
+  const [playedAt, setPlayedAt] = useState(() => {
+    const date = new Date(c.played_at ?? new Date().toISOString());
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  });
   const action = (name: string) => void command(name, { challenge_id: c.id });
   const mayConfirm = manager || (a?.is_mine && c.reported_by_entry_id === b?.id) || (b?.is_mine && c.reported_by_entry_id === a?.id);
   const resultEntry = c.winner_id ? byId.get(c.winner_id) : null;
@@ -166,9 +190,10 @@ function ChallengeCard({ challenge: c, byId, manager, busy, command }: { challen
       {isDefiligOpen(c.status) && (manager || (c.status === "pending" && a?.is_mine)) ? <button type="button" className="secondary-button" disabled={busy} onClick={() => action("cancel")}>İptal et</button> : null}
       {c.status === "reported" && mayConfirm ? <><button type="button" className={orangeButton} disabled={busy} onClick={() => action("confirm")}>Sonucu onayla</button><button type="button" className="secondary-button" disabled={busy} onClick={() => action("dispute")}>İtiraz et</button></> : null}
     </div>
-    {(c.status === "accepted" || (manager && ["reported", "disputed"].includes(c.status))) && (manager || a?.is_mine || b?.is_mine) ? <form className="mt-4 grid gap-3 sm:grid-cols-3" onSubmit={event => { event.preventDefault(); void command("report", { challenge_id: c.id, winner_id: winner, score }); }}>
+    {(c.status === "accepted" || (manager && ["reported", "disputed"].includes(c.status))) && (manager || a?.is_mine || b?.is_mine) ? <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void command("report", { challenge_id: c.id, winner_id: winner, score, played_at: new Date(playedAt).toISOString() }); }}>
       <label className="text-sm">Kazanan<select className="input mt-1" value={winner} onChange={event => setWinner(event.target.value)}>{[a, b].map(entry => entry ? <option key={entry.id} value={entry.id}>{entry.display_name}</option> : null)}</select></label>
       <label className="text-sm">Skor<input className="input mt-1" required maxLength={120} value={score} placeholder="6-4 6-3" onChange={event => setScore(event.target.value)} /></label>
+      <label className="min-w-0 text-sm">Oynandığı tarih ve saat<input type="datetime-local" required className="input mt-1" value={playedAt} onChange={event => setPlayedAt(event.target.value)} /></label>
       <button type="submit" className={`${orangeButton} self-end`} disabled={busy}>{manager ? "Sonucu kesinleştir" : "Sonucu bildir"}</button>
     </form> : null}
   </article>;

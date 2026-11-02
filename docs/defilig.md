@@ -12,6 +12,10 @@ Oyuncu teklifleri başlangıçta kapalıdır. Admin, **Oyuncu hesaplarını eşl
 
 ## Teklif ve sonuç
 
+Ana ekranda **Sıralama** ve **Maçlar** sekmeleri vardır; Sıralama doğrudan açılır. Açıklamalar başlık satırının sağındaki daire içindeki bilgi ikonundadır. Admin etiketi **Admin** olarak görünür. **Maç Teklifi** düğmesi teklif formunu ve aktif teklif/maç yönetimini ayrı bir panelde açar. Ek yenile düğmesi bulunmaz; üstteki sayfa yenileme düğmesi kullanılır.
+
+**Maçlar** yalnızca kesinleşmiş, oynanmış maçları tarihe göre gösterir. Gün/hafta/ay/özel aralık, oyuncu, kategori ve tarih sırası filtreleri vardır. Sonuç bildirilirken gerçek oynanma tarihi/saatini girin. Eski bir kayıtta bu tarih yoksa sonuç tarihi olduğu açıkça belirtilir.
+
 - Oyuncu kendi kategorisinde en fazla X sıra yukarıdaki rakibine teklif verir. Aynı çiftteki oyuncular birbirine teklif veremez. Bir oyuncunun, diğer kategorilerdeki çiftleri dahil, aynı anda yalnızca bir açık teklifi/maçı olabilir.
 - İsteğe bağlı tarih/saat ve kort önerisi teklife eklenebilir. Kort ayrıca rezerve edilir.
 - Rakip kabul veya ret verir; teklif sahibi bekleyen teklifini geri alabilir. Süre dolan teklifler ve süresinde oynanmayan kabul edilmiş maçlar kapanır. Onay ve itiraz bekleyen sonuçlar otomatik düşmez.

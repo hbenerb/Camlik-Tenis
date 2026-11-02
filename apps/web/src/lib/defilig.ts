@@ -12,6 +12,7 @@ export type DefiligChallenge = {
   status: "pending" | "accepted" | "reported" | "disputed" | "completed" | "declined" | "canceled" | "expired";
   created_at: string; expires_at: string; play_by: string | null;
   proposed_at: string | null; venue: string | null; winner_id: string | null;
+  played_at: string | null; completed_at: string | null;
   score: string | null; reported_by_entry_id: string | null;
   challenger_rank_before: number | null; defender_rank_before: number | null;
 };

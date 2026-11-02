@@ -123,6 +123,8 @@ import { inferTournamentRoundSelection, validateTournamentRoundSelection } from 
 import { DefiligPanel } from "@/components/defilig-panel";
 import { LeagueSettingsForm } from "@/components/league-settings-form";
 import { DEFILIG_COLOR } from "@/lib/defilig";
+import { LeaguePanel } from "@/components/league-panel";
+import { LeagueMatchResultsAdmin } from "@/components/league-match-results-admin";
 import { LeagueDraftPanel } from "@/components/league-draft-panel";
 import { LEAGUE_COLOR, LEAGUE_DRAFT_ID, prepareLeagueCategories } from "@/lib/league-draft";
 import type { LeagueCategoryDraft, LeagueDraft } from "@/lib/league-draft";
@@ -6014,14 +6016,7 @@ export function ClubApp() {
           ) : null}
 
           {visibleActiveTab === "league" && isAdmin(profile) ? (
-            <LeagueDraftPanel
-              draft={leagueDraft}
-              isLoading={isLeagueLoading}
-              error={leagueError}
-              onSave={saveLeagueDraft}
-              onReload={() => { void loadLeagueData(); }}
-              onBack={() => setActiveTab("calendar")}
-            />
+            <LeaguePanel key={user?.id} draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onBack={() => setActiveTab("calendar")} />
           ) : null}
 
           {!isLoading && visibleActiveTab === "calendar" ? (
@@ -6114,6 +6109,7 @@ export function ClubApp() {
                   if (error) throw new Error(error.message);
                   await loadLeagueData();
                 }} /> : null}
+                {leagueDraft ? <LeagueMatchResultsAdmin draft={leagueDraft} onSaved={loadLeagueData} /> : null}
                 <LeagueDraftPanel draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onSave={saveLeagueDraft} onReload={() => { void loadLeagueData(); }} onBack={() => setActiveTab("calendar")} />
               </>}
               defiligAdmin={user ? <DefiligPanel key={user.id} userId={user.id} admin settingsMode members={members} /> : null}

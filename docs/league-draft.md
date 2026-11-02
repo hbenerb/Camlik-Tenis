@@ -18,6 +18,12 @@ Sıralama ardışık gruplara bölünür. Grup 1 toplam grup sayısı kadar puan
 
 Admin Panel → **Lig** alanında lig adı, sezon başlangıç ayı, katılımcı sıralaması ve grup kapasiteleri düzenlenir. Ay etiketleri kayıtlı sezon başlangıcını izler. **Defilig** ayrı bir yönetim alanı ve bağımsız sıralama kopyasıdır; ayrıntılar [Defilig belgesinde](defilig.md).
 
+Lig butonu düzenleme alanı yerine doğrudan **Sıralama** sekmesini açar. Her oyuncunun/çiftin genel sıra numarası ve grubu görünür; gruplar başlıklarla ayrılır. Kategori ve grup seçilebilir. Düzenleme araçları Admin Panel → Lig alanındadır.
+
+**Maçlar** sekmesi sadece `private.league_match_results` içinde kaydedilmiş oynanmış maçları gösterir; aylık fikstür karşılaşmaları oynanmış sayılmaz. Sonuçlar Admin Panel → Lig → **Lig maç sonuçları** alanında fikstür eşleşmesi, gerçek tarih/saat, kazanan, skor ve isteğe bağlı kort bilgisiyle kaydedilir veya düzeltilir. Maçlar günlere ayrılır; gün/hafta/ay/özel tarih aralığı, oyuncu, kategori, grup ve tarih sırası filtreleri kullanılabilir.
+
+Sonuç okuma/yazma işlemleri admin yetkisi ve revizyon kontrolü kullanır. Oynanmış bir maçın oyuncularını/grubunu değiştiren fikstür düzenlemeleri reddedilir; kayıtlı geçmiş farklı eşleşmelere taşınamaz. Tarihler İstanbul saat diliminde filtrelenir ve gösterilir.
+
 - `league_drafts` sezonu, kaynak kopyalama tarihini ve revizyonu saklar; `league_draft_categories` beş kategori kopyasını saklar. Her iki tabloda admin RLS politikaları vardır; misafire tablo veya RPC izni verilmez.
 - `read_league_draft(p_id)` tek bir veritabanı anlık görüntüsünden başlık ve kategorileri birlikte okur.
 - `save_league_draft(p_id, p_expected_revision, p_categories)` kaynak katılımcıları/partnerleri korur, grupları doğrular, 12 aylık fikstürü yeniden üretir ve bütün kategorileri tek işlemde kaydeder. Eski revizyon `40001` hatasıyla reddedilir.
