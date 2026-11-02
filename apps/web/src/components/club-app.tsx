@@ -32,7 +32,6 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sun,
-  Trophy,
   User as UserIcon,
   Users,
   X,
@@ -124,6 +123,7 @@ import { DefiligPanel } from "@/components/defilig-panel";
 import { LeagueSettingsForm } from "@/components/league-settings-form";
 import { DEFILIG_COLOR } from "@/lib/defilig";
 import { LeaguePanel } from "@/components/league-panel";
+import { LeaguePodiumIcon } from "@/components/league-podium-icon";
 import { LeagueMatchResultsAdmin } from "@/components/league-match-results-admin";
 import { LeagueDraftPanel } from "@/components/league-draft-panel";
 import { LEAGUE_COLOR, LEAGUE_DRAFT_ID, prepareLeagueCategories } from "@/lib/league-draft";
@@ -11270,7 +11270,7 @@ function TournamentMatchEditDialog({
 
 function DefiligShortcutButton({ onOpen }: { onOpen: () => void }) {
   return <button type="button" onClick={onOpen} className="tournament-shortcut-button mb-3 flex min-h-28 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold text-white transition hover:opacity-90 lg:min-h-14 lg:py-2" style={{ backgroundColor: DEFILIG_COLOR, borderColor: DEFILIG_COLOR, "--tournament-button-depth": darkenHexColor(DEFILIG_COLOR) } as CSSProperties}>
-    <Trophy className="size-16 shrink-0 lg:size-9" aria-hidden="true" /><span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5"><span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Defilig</span><span className="text-xs font-medium opacity-90 lg:text-[10px]">Sıralama ve maç teklifleri</span></span>
+    <LeaguePodiumIcon accent={DEFILIG_COLOR} className="size-16 shrink-0 lg:size-9" /><span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5"><span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Defilig</span><span className="text-xs font-medium opacity-90 lg:text-[10px]">Sıralama ve maç teklifleri</span></span>
   </button>;
 }
 
@@ -11282,7 +11282,7 @@ function LeagueShortcutButton({ onOpen, name }: { onOpen: () => void; name?: str
       style={{ backgroundColor: LEAGUE_COLOR, borderColor: LEAGUE_COLOR, "--tournament-button-depth": darkenHexColor(LEAGUE_COLOR) } as CSSProperties}
       type="button"
     >
-      <Trophy className="size-16 shrink-0 lg:size-9" aria-hidden="true" />
+      <LeaguePodiumIcon accent={LEAGUE_COLOR} className="size-16 shrink-0 lg:size-9" />
       <span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5">
         <span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Lig</span>
         <span className="text-xs font-medium opacity-90 lg:text-[10px]">{name ?? "12 aylık lig taslağı"}</span>
