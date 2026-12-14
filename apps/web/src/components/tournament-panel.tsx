@@ -1258,6 +1258,7 @@ export function TournamentDetailPanel({
 }
 
 export function TournamentAdminPanel({
+  canCreate = true,
   courts,
   isSaving,
   onCreateTournament,
@@ -1266,6 +1267,7 @@ export function TournamentAdminPanel({
   selectedTournamentId,
   tournaments,
 }: {
+  canCreate?: boolean;
   courts: Court[];
   isSaving: boolean;
   onCreateTournament: (draft: TournamentDraft) => Promise<boolean>;
@@ -1303,6 +1305,7 @@ export function TournamentAdminPanel({
       return;
     }
 
+    if (!canCreate) return;
     const didSave = await onCreateTournament(draft);
 
     if (!didSave) {
@@ -1413,6 +1416,7 @@ export function TournamentAdminPanel({
               ? "bg-[#237000] text-white"
               : "text-[#546257] hover:bg-[#eee9dd]"
           }`}
+          disabled={!canCreate}
           onClick={startCreate}
           type="button"
         >

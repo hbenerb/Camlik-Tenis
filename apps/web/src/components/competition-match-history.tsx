@@ -32,7 +32,7 @@ export function CompetitionMatchHistory({ matches, categories, color, groups = f
     <div className={box}>
       <div className="grid grid-cols-[minmax(0,1fr)_44px] gap-2">
         <div className="grid grid-cols-5 gap-1 rounded-md border border-[var(--theme-border)] p-1">
-          {([["all", "Tümü"], ["day", "Gün"], ["week", "Hafta"], ["month", "Ay"], ["range", "Aralık"]] as [MatchScope, string][]).map(([key, label]) => <button type="button" aria-pressed={filters.scope === key} className="min-h-9 min-w-0 rounded px-1 text-xs font-semibold sm:text-sm" key={key} onClick={() => change({ scope: key })} style={filters.scope === key ? { backgroundColor: color, color: "white" } : undefined}>{label}</button>)}
+          {([["all", "Tümü"], ["day", "Gün"], ["week", "Hafta"], ["month", "Ay"], ["range", "Aralık"]] as [MatchScope, string][]).map(([key, label]) => <button type="button" aria-pressed={filters.scope === key} className="min-h-9 min-w-0 whitespace-nowrap rounded px-1 !text-xs font-semibold sm:!text-sm" key={key} onClick={() => change({ scope: key })} style={filters.scope === key ? { backgroundColor: color, color: "white" } : undefined}>{label}</button>)}
         </div>
         <button type="button" aria-label="Maç filtreleri" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(current => !current)} className="secondary-button relative !px-2" style={filtersOpen || count ? { backgroundColor: color, color: "white" } : undefined}><SlidersHorizontal size={18} />{count ? <span className="absolute -right-1 -top-1 rounded-full bg-[var(--theme-text)] px-1 text-[10px] text-[var(--theme-surface)]">{count}</span> : null}</button>
       </div>

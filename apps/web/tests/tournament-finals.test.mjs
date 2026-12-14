@@ -450,7 +450,7 @@ test("missing or renamed groups cannot assign a different group's entrants to ap
   assert.ok(seeding.matches.flatMap((m)=>m.entrants).every((e)=>e.status!=="confirmed"));
 });
 
-test("tournament navigation exposes finals to everyone while editing remains admin-only", () => {
+test("tournament navigation exposes finals to everyone while editing requires management of the selected tournament", () => {
   const tournament = {
     id: OCTOBER_29_TOURNAMENT_ID, name:"29 Ekim", is_active:true,
     group_stage_start_date:"2026-08-18", group_stage_end_date:"2026-10-15",
@@ -470,5 +470,5 @@ test("tournament navigation exposes finals to everyone while editing remains adm
   }
   const parent = readFileSync(new URL("../src/components/club-app.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(parent, /canViewFinals/);
-  assert.match(parent, /onEditMatch=\{\s*isAdmin\(profile\) \? openTournamentMatchEditor : undefined/);
+  assert.match(parent, /onEditMatch=\{\s*canManageTournament\(selectedTournamentId[^\n]+\) \? openTournamentMatchEditor : undefined/);
 });

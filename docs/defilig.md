@@ -1,6 +1,6 @@
 # Defilig
 
-Turuncu **Defilig** butonu yalnızca admin/süper admin hesaplarına görünür. Admin Panel → **Defilig** ayrı yönetim alanıdır; **Lig** de kendi yönetim alanına sahiptir.
+Turuncu **Defilig** butonu genel adminlere ve yalnızca Defilig yönetimi atanmış kişilere görünür. Admin Panel → **Defilig** ayrı yönetim alanıdır; **Lig** de kendi yönetim alanına sahiptir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır. Ana Defilig ekranındaki **Düzenle / Yönet** düğmesi de yetkili yönetimi açar.
 
 ## Başlangıç ve ayarlar
 
@@ -8,7 +8,13 @@ Lig’in turnuvadan alınmış başlangıç listesi bağımsız bir Defilig kopy
 
 Başlangıçta X = **3 sıra**, yanıt süresi **72 saat**, kabulden sonra maç süresi **14 gün**. Admin bunları ve başlığı değiştirebilir. X, aynı kategorideki sıra farkıdır; oyuncunun seviye etiketi değildir.
 
-Oyuncu teklifleri başlangıçta kapalıdır. Admin, **Oyuncu hesaplarını eşleştir** alanında turnuva oyuncularını uygulama hesaplarıyla bağlar; isim benzerliğinden otomatik yetki verilmez. Aynı oyuncunun bütün kategorileri ve çiftleri aynı hesabı kullanır. Ardından **Oyuncu tekliflerini Mesajlar alanında aç** seçeneği kaydedilir. Oyuncuların giriş noktası **Mesajlar → Defilig tekliflerim** olur; turuncu ana buton adminlere özel kalır. Adminler hesabı eşleştirilmemiş oyuncular adına da maç yönetebilir.
+Rövanş bekleme süresi **7 gün**dür. Varsayılan format iki set kazanan, 6 oyunluk setler, 7 puanlık set tie-breaki ve 10 puanlık karar maç tie-breakidir. Tek set/kısa set/normal karar seti, çiftler teklifleri, katılım başvuruları ve kulüp kural metni ayrı ayrı ayarlanır. Maçın formatı teklif anında kopyalanır; sonraki ayar değişikliği açık maçı değiştirmez. Tek set seçildiğinde normal set kullanılır.
+
+Oyuncu teklifleri ve katılım başvuruları açıktır. Oyuncuların giriş noktası **Mesajlar → Defilig** olur; turuncu ana buton yöneticilere özel kalır. Eşleştirilmemiş kullanıcı **Defilig’e katıl / hesabımı eşleştir** alanından mevcut listedeki kimliğini veya yeni katılımını yönetici onayına gönderir. Çiftler başvurusunda partner seçilir. Yönetici **Oyuncular ve hesap eşleştirmeleri** alanından doğrudan da eşleştirebilir. Otomatik isim benzerliğiyle hesap bağlanmaz; aynı oyuncunun bütün kategorileri ve çiftleri aynı hesabı kullanır. Adminler hesabı eşleştirilmemiş oyuncular adına da maç yönetebilir.
+
+Yönetici bağımsız Defilig oyuncuları ve çiftleri ekleyebilir/düzenleyebilir; kaynak turnuva kayıtları değiştirilmez. Katılımcılar silinmek yerine pasife alınır; geçmiş maçlar korunur ve geri dönen katılımcı en alttan başlar.
+
+İzin tarihleri en fazla 90 gün olabilir. İzinli oyuncuya ve bu oyuncunun çiftlerine teklif verilemez; açık maç kapanmadan izin veya kimlik/partner değişikliği yapılmaz. Yeni teklifler kapatıldığında mevcut maçlar sonuçlandırılabilir.
 
 ## Teklif ve sonuç
 
@@ -23,10 +29,23 @@ Ana ekranda **Sıralama** ve **Maçlar** sekmeleri vardır; Sıralama doğrudan 
 - Alt sıradaki kazanırsa üsttekinin güncel sırasına girer ve aradakiler birer sıra aşağı iner. Üstteki kazanırsa sıra değişmez. Kesinleşmiş sonuç ikinci kez uygulanamaz. İşlemler mevcut uygulama içi hedefli bildirim sistemini kullanır.
 - Admin, açık maçı olmayan kategoride sıralamayı yukarı/aşağı düğmeleriyle düzenleyebilir. Açık maçtaki oyuncunun hesap eşleştirmesi maç kapatılana kadar değiştirilemez.
 
+- Tarih/kort planı kabul edilmiş maçta önerilir ve karşı tarafça onaylanır. Teklif ve maç içi mesajlar yalnızca taraflar ile Defilig yöneticilerine görünür. Tamamlanmış sonuçlar Defilig’e erişebilen oyuncular tarafından görülebilir; yazışmalar genel geçmişe açılmaz.
+- Normal skor, tie-break, karar maç tie-breaki ve terk skorları hem ortak istemci tenis doğrulayıcısından hem veritabanı doğrulamasından geçer. Normal maç kazananı skordan hesaplanır. Hükmen ve terkte gerekçe ve kazanan zorunludur; tek taraflı sonuç doğrudan sıralama değiştirmez.
+- Süresi dolan maç otomatik hükmen mağlubiyet olmaz. Yönetici gerekçeyle süreyi uzatıp yeniden açabilir ve hükmen sonucu inceleyerek kaydedebilir. İtirazlar yöneticilere bildirilir.
+- Yanıt/maç/sonuç onayı hatırlatmaları mevcut planlı bildirim sistemine kaydedilir. Durum değişince eski hatırlatmalar iptal edilir; iptal edilmiş veya bitmiş maç için hatırlatma gönderilmez.
+- Son kesinleşmiş sonuç, kategoride açık/sonraki maç ve sonradan sıra değişikliği yoksa gerekçeyle geri alınabilir. Önceki sıralama atomik geri yüklenir; doğru sonuç yeniden girilir. Diğer durumlarda sistem eski sıralamayı tahmin ederek değiştirmez.
+- Ayar, oyuncu, sıralama, teklif, mesaj, sonuç ve düzeltme işlemleri yönetici işlem geçmişinde gerçek oturum kimliği ve zamanıyla tutulur.
+
 ## Veri ve doğrulama
 
 Defilig verileri API’ye açılmayan `private` şemasındadır. Tablolarda RLS ve doğrudan erişimi reddeden politikalar vardır. `read_defilig` ve `defilig_command` oturum/yetki denetimli işlemleri çağırır. Bütün yazmalar ortak ayar satırını kilitler; revizyon kontrolü eski ekranın güncel veriyi ezmesini engeller. Sıra kayması, maç kapanışı ve bildirimler tek transaction içindedir. Misafirlerin RPC erişimi yoktur; üye erişimi oyuncu teklifleri ayarına bağlıdır. Hesap eşleştirmeleri yalnızca admin yanıtlarında bulunur.
 
 Lig yönetimi ad ve başlangıç ayını revizyon kontrollü `save_league_settings` ile kaydeder. Fikstürün ay adları kayıtlı sezon başlangıcını izler; grup/sıralama editörü korunur.
 
-`npm test`, `npm run lint` ve `npm run build` kullanılır. Defilig testleri teklif/yetki sınırlarını, çift partnerlerini, rakip onayını, itirazı, süre bitimini, atomik kaydı, sıralama kaymasını ve eski revizyonları kapsar. Tarayıcıda taklit Supabase yanıtlarıyla admin teklif/kabul/sonuç akışı, ayar kaydı, üye görünürlüğü ve mobil genişlik kontrol edildi. Canlı veritabanında teklif/kabul/sonuç ve sıra kayması rollback yapılan transaction ile doğrulandı; test maçı veya bildirim bırakılmadı.
+## Modüller
+
+`defilig-panel.tsx` yalnızca ana görünümü birleştirir. Veri yükleme, 30 saniyelik yenileme ve komutlar `lib/defilig/use-defilig.ts`; ayarlar, katılımcılar, üyelik/izin, teklifler, maç kartı ve tenis sonuç formu `components/defilig/` altındaki ayrı modüllerdir. Ortak tenis doğrulayıcısı `tournament-scoring.ts` kullanılır. Veritabanında yetki, okuma, oyuncu düzenleme, tenis skoru, bildirim/hatırlatma ve komut akışı ayrı özel fonksiyonlardır. Alt seviye komutlara doğrudan istemci izni verilmez.
+
+Kulüp kuralları yapılandırılabilir tercihlerdir. Tasarımda [LTA kulüp ladder örneğindeki üst üç sıra kuralı](https://clubspark.lta.org.uk/LaceyGreenTennis/Play/Ladders), [rövanş aralığı örneği](https://clubspark.lta.org.uk/wheatleyhillstennisclub/Play/SinglesLadder) ve [USTA hükmen sonuç akışı](https://customercare.usta.com/hc/en-us/articles/39736600595860-How-to-Claim-a-Walkover) referans alınmıştır; uygulamanın geçerli değerleri kendi ayarlarından okunur.
+
+`npm test`, `npm run lint` ve `npm run build` kullanılır. Defilig testleri teklif/yetki sınırlarını, çift partnerlerini, rakip onayını, itirazı, süre bitimini, atomik kaydı, sıralama kaymasını, hatırlatmaları ve eski revizyonları kapsar. Genişletilmiş testler gerçek migration fonksiyonlarını PGlite üzerinde çalıştırır. Tarayıcı denemeleri de ayrı yerel test veritabanına bağlıdır; Serkan kapsamındaki panel, ayar kaydı, oyuncudan teklif/kabul/sonuç onayı, üye görünürlüğü ve mobil genişlik kontrol edilir. Canlı veritabanında Serkan’ın gerçek kapsamı ve teklif/kabul/sonuç/sıra kayması rollback yapılan transaction ile doğrulanır; test maçı veya bildirim bırakılmaz.
