@@ -1,6 +1,6 @@
 # Defilig
 
-Mavi **Defilig** butonunu genel adminler ve Defilig yöneticileri görür. Admin Paneli → **Defilig** alanı ile **Düzenle / Yönet** ekranında maç teklifi düğmesi gizlenir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır.
+Mavi **Defilig** butonunu genel adminler ve Defilig yöneticileri görür. Yönetime **Admin Paneli → Defilig** yoluyla veya Defilig başlığındaki dişli simgesinden girilir. Yönetim açıkken maç teklifi düğmesi gizlenir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır.
 
 ## Başlangıç ve ayarlar
 
@@ -12,11 +12,13 @@ Rövanş bekleme süresi **7 gün**dür. Varsayılan format iki set kazanan, 6 o
 
 Defilig şu anda yalnızca yöneticilere açık. **Defilig’i oyunculara aç** etkinleştirildiğinde üyeler **Mesajlar → Defilig** üzerinden erişir. Ana ekrandaki mavi kısayol yöneticilere özel kalır.
 
-Yönetici **Lig kategorileri** bölümünden en az bir kategori seçer. Başlangıçta beş kategori de seçilidir. Sıralamada seçili kategoriler yan yana sekmelerde görünür. Kapatılan kategorideki liste ve maçlar korunur. Yeni teklifler ve başvurular durur. Bekleyen başvuruları onaylamak için kategoriyi yeniden açmak gerekir.
+**Ayarlar** ve **Oyuncular** kapalı açılır. **Oyuncular** altında hesap eşleştirmeleri, kategori katılımcıları ve çiftler ile katılım başvuruları bulunur. Bekleyen başvuru sayısı başlıkta görünür.
+
+Yönetici **Ayarlar → Lig kategorileri** bölümünden en az bir kategori seçer. Başlangıçta beş kategori de seçilidir. Sıralamada seçili kategoriler yan yana sekmelerde görünür. Kapatılan kategorideki liste ve maçlar korunur. Yeni teklifler ve başvurular durur. Bekleyen başvuruları onaylamak için kategoriyi yeniden açmak gerekir.
 
 **Son katılım tarihi** başlangıçta 31 Aralık 2026 gün sonudur. Başvurular açık olduğunda seçilen tarih Türkiye saatine göre tam gün dahildir. Ertesi gün 00.00 itibarıyla katılma seçeneği kaybolur ve sunucu yeni başvuruları reddeder. Önceden yapılmış başvurular incelenebilir, maçlar devam edebilir. Yönetici tarihi değiştirebilir.
 
-Eşleştirilmemiş kullanıcı **Defilig’e katıl / hesabımı eşleştir** alanından mevcut listedeki kimliğini veya yeni katılımını yönetici onayına gönderir. Çiftler başvurusunda partner seçilir. Yönetici **Oyuncular ve hesap eşleştirmeleri** alanından doğrudan da eşleştirebilir. Otomatik isim benzerliğiyle hesap bağlanmaz; aynı oyuncunun bütün kategorileri ve çiftleri aynı hesabı kullanır. Adminler hesabı eşleştirilmemiş oyuncular adına da maç yönetebilir.
+Eşleştirilmemiş kullanıcı **Defilig’e katıl / hesabımı eşleştir** alanından mevcut listedeki kimliğini veya yeni katılımını yönetici onayına gönderir. Çiftler başvurusunda partner seçilir. Yönetici **Oyuncular → Oyuncular ve hesap eşleştirmeleri** alanından doğrudan da eşleştirebilir. Otomatik isim benzerliğiyle hesap bağlanmaz; aynı oyuncunun bütün kategorileri ve çiftleri aynı hesabı kullanır. Adminler hesabı eşleştirilmemiş oyuncular adına da maç yönetebilir.
 
 Yönetici bağımsız Defilig oyuncuları ve çiftleri ekleyebilir/düzenleyebilir; kaynak turnuva kayıtları değiştirilmez. Katılımcılar silinmek yerine pasife alınır; geçmiş maçlar korunur ve geri dönen katılımcı en alttan başlar.
 
@@ -33,7 +35,7 @@ Ana ekranda **Sıralama** ve **Maçlar** sekmeleri vardır; Sıralama doğrudan 
 - Rakip kabul veya ret verir; teklif sahibi bekleyen teklifini geri alabilir. Süre dolan teklifler ve süresinde oynanmayan kabul edilmiş maçlar kapanır. Onay ve itiraz bekleyen sonuçlar otomatik düşmez.
 - İki taraftan biri kazanan ve skoru bildirir. Rakip taraf onaylar veya itiraz eder. Aynı tarafın çift partneri sonucu onaylayamaz. İtirazı admin sonuçlandırır; admin kabul edilmiş maçın sonucunu doğrudan kesinleştirebilir.
 - Alt sıradaki kazanırsa üsttekinin güncel sırasına girer ve aradakiler birer sıra aşağı iner. Üstteki kazanırsa sıra değişmez. Kesinleşmiş sonuç ikinci kez uygulanamaz. İşlemler mevcut uygulama içi hedefli bildirim sistemini kullanır.
-- Admin, açık maçı olmayan kategoride sıralamayı yukarı/aşağı düğmeleriyle düzenleyebilir. Açık maçtaki oyuncunun hesap eşleştirmesi maç kapatılana kadar değiştirilemez.
+- Yönetici, açık maç veya teklif bulunmayan kategorilerde satırın sağındaki tutamacı sürükleyip bırakarak sıralamayı değiştirir. Oyuncu veya çift yeni yerine geçer, aradakiler bir sıra kayar. Kayıt bırakınca yapılır. Klavyede boşluk tuşuyla taşıma başlar ve biter, oklarla yer seçilir, Escape ile iptal edilir. Arama listeyi daralttığında taşıma için önce aramayı temizlemek gerekir. Açık maçtaki oyuncunun hesap eşleştirmesi maç kapatılana kadar değiştirilemez.
 
 - Tarih/kort planı kabul edilmiş maçta önerilir ve karşı tarafça onaylanır. Teklif ve maç içi mesajlar yalnızca taraflar ile Defilig yöneticilerine görünür. Tamamlanmış sonuçlar Defilig’e erişebilen oyuncular tarafından görülebilir; yazışmalar genel geçmişe açılmaz.
 - Normal skor, tie-break, karar maç tie-breaki ve terk skorları hem ortak istemci tenis doğrulayıcısından hem veritabanı doğrulamasından geçer. Normal maç kazananı skordan hesaplanır. Hükmen ve terkte gerekçe ve kazanan zorunludur; tek taraflı sonuç doğrudan sıralama değiştirmez.

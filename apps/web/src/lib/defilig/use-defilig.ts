@@ -46,7 +46,9 @@ export function useDefilig(userId: string) {
       if (failure.code === "40001") await load();
       return false;
     }
-    setSnapshot(data as DefiligSnapshot); setNotice(notices[action] ?? "Değişiklik kaydedildi.");
+    setSnapshot(data as DefiligSnapshot);
+    // Drag feedback stays with the list so a new banner cannot shift the drop target.
+    if (action !== "reorder") setNotice(notices[action] ?? "Değişiklik kaydedildi.");
     return true;
   };
   return { snapshot, error, notice, loaded, busy, command, reload: load };

@@ -118,6 +118,33 @@ test('closing a category blocks new offers and enrollment but preserves in-fligh
   assert.equal(restored.challenges.find(c => c.id === match.id).score, '6-4 6-3');
 });
 
+test('scoped managers move whole entries across ranks without overwriting other categories or stale revisions', async t => {
+  const {db, a, b} = await setup(t);
+  await as(db, 9);
+  const initial = await read(db);
+  const singles = initial.ladders.find(l => l.id === 'men');
+  const doubles = initial.ladders.find(l => l.kind === 'doubles');
+  const ids = ladder => ladder.entries.map(entry => entry.id);
+  const reordered = ids(doubles);
+  reordered.unshift(reordered.pop());
+  const payload = {ladder_id: doubles.id, entry_ids: reordered};
+  const saved = await command(db, 'reorder', payload, initial.settings.revision);
+  const selected = saved.ladders.find(l => l.id === doubles.id);
+  assert.deepEqual(ids(selected), reordered);
+  assert.deepEqual(selected.entries[0].player_ids, doubles.entries.at(-1).player_ids);
+  assert.deepEqual(selected.entries.map(entry => entry.rank), reordered.map((_, i) => i + 1));
+  assert.deepEqual(ids(saved.ladders.find(l => l.id === singles.id)), ids(singles));
+  await assert.rejects(command(db, 'reorder', {...payload, entry_ids: ids(doubles)}, initial.settings.revision), {code: '40001'});
+  await as(db, 2);
+  await assert.rejects(command(db, 'reorder', payload), {code: '42501'});
+  await offer(db, a, b);
+  await as(db, 9);
+  await assert.rejects(command(db, 'reorder', {ladder_id: singles.id, entry_ids: ids(singles).reverse()}), /Açık maç/);
+  const restored = await command(db, 'reorder', {...payload, entry_ids: ids(doubles)});
+  assert.deepEqual(ids(restored.ladders.find(l => l.id === doubles.id)), ids(doubles));
+  assert.deepEqual(ids(restored.ladders.find(l => l.id === singles.id)), ids(singles));
+});
+
 test('offer → peer scheduling and private messages → tennis result → opposing confirmation moves rank once',async t=>{
  const {db,a,b}=await setup(t);await as(db,2);const c=await offer(db,a,b);
  await assert.rejects(command(db,'accept',{challenge_id:c.id}),{code:'42501'});

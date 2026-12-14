@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Info, Plus, Settings } from "lucide-react";
+import { ArrowLeft, Info, Plus, Settings } from "lucide-react";
 import { DEFILIG_COLOR, defiligDateLabel, defiligDeadlineLabel, type DefiligSnapshot } from "@/lib/defilig";
 import { useDefilig } from "@/lib/defilig/use-defilig";
 import { CompetitionDialog, CompetitionTabs } from "@/components/competition-ui";
 import { CompetitionCategoryTabs } from "@/components/competition-category-tabs";
 import { CompetitionMatchHistory } from "@/components/competition-match-history";
 import { DefiligSettingsForm } from "@/components/defilig/settings";
+import { DefiligStandings } from "@/components/defilig/standings";
 import { DefiligParticipants } from "@/components/defilig/participants";
 import { DefiligMembership } from "@/components/defilig/membership";
 import { DefiligOffers } from "@/components/defilig/offers";
@@ -36,17 +37,28 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
       {onBack ? <button type="button" className="secondary-button gap-2" onClick={onBack}><ArrowLeft size={16} /> Geri</button> : null}
       <h2 className="min-w-0 truncate text-xl font-bold">{s?.settings.title ?? "Defilig"}</h2>
       {manager ? <span className="shrink-0 text-xs text-[var(--theme-muted)]">Admin</span> : null}
-      <button type="button" aria-label="Defilig hakkında" disabled={!s} onClick={() => setInfoOpen(true)} className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--theme-muted)] hover:bg-[var(--theme-muted-surface)]"><Info aria-hidden="true" size={22} /></button>
+      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        {manager && !settingsMode ? (
+          <button
+            type="button"
+            aria-pressed={managing}
+            aria-label={managing ? "Yönetimi kapat" : "Düzenle / Yönet"}
+            title={managing ? "Yönetimi kapat" : "Düzenle / Yönet"}
+            className="inline-flex size-11 items-center justify-center rounded-full text-[var(--theme-muted)] hover:bg-[var(--theme-muted-surface)] aria-pressed:bg-[#2563eb] aria-pressed:text-white"
+            onClick={() => { setOfferOpen(false); setManaging(current => !current); }}
+          >
+            <Settings aria-hidden="true" size={21} />
+          </button>
+        ) : null}
+        <button type="button" aria-label="Defilig hakkında" disabled={!s} onClick={() => setInfoOpen(true)} className="inline-flex size-11 items-center justify-center rounded-full text-[var(--theme-muted)] hover:bg-[var(--theme-muted-surface)]"><Info aria-hidden="true" size={22} /></button>
+      </div>
     </div>
     {notices}
     {!loaded ? <p role="status">Defilig yükleniyor…</p> : null}
     {loaded && !s && admin ? <p className={defiligBox}>Bu hesap için Defilig yönetimi bulunmuyor.</p> : null}
     {s ? <>
-      {!settingsMode ? (
-        <div className={`grid gap-2 ${manager && !managing ? "grid-cols-2" : "grid-cols-1"}`}>
-          {!managing ? <button type="button" className={defiligButton} onClick={() => setOfferOpen(true)}><Plus size={18} /> Maç Teklifi</button> : null}
-          {manager ? <button type="button" className="secondary-button gap-2" aria-pressed={managing} onClick={() => { setOfferOpen(false); setManaging(current => !current); }}><Settings size={17} /> {managing ? "Yönetimi kapat" : "Düzenle / Yönet"}</button> : null}
-        </div>
+      {!settingsMode && !managing ? (
+        <button type="button" className={`${defiligButton} w-full`} onClick={() => setOfferOpen(true)}><Plus size={18} /> Maç Teklifi</button>
       ) : null}
       {manager && managing ? <div className="space-y-4">
         <div className="grid grid-cols-3 gap-2 text-center text-sm"><div className={defiligBox}><strong className="block text-lg">{activeLadders.reduce((sum, l) => sum + l.entries.length, 0)}</strong>Katılımcı / çift</div><div className={defiligBox}><strong className="block text-lg">{s.challenges.filter(c => ["pending", "accepted", "reported", "disputed"].includes(c.status)).length}</strong>Açık maç / teklif</div><div className={defiligBox}><strong className="block text-lg">{s.join_requests.filter(r => r.status === "pending").length}</strong>Başvuru</div></div>
@@ -73,12 +85,18 @@ export function DefiligPanel({ userId, admin = false, settingsMode = false, memb
             )}
             <label className="text-sm font-semibold">Oyuncu ara<input type="search" className="input mt-1" value={search} onChange={e => setSearch(e.target.value)} placeholder="İsim veya çift" /></label>
           </div>
-          <ol className="mt-4 divide-y divide-[var(--theme-border)]">{ladder?.entries.filter(e => e.display_name.toLocaleLowerCase("tr-TR").includes(search.toLocaleLowerCase("tr-TR").trim())).map(entry => {
-            const index = ladder.entries.findIndex(e => e.id === entry.id);
-            return <li key={entry.id} className="flex min-w-0 items-center gap-3 py-3 text-sm"><span className="w-7 shrink-0 text-right font-bold text-[var(--theme-defilig-text)]">{entry.rank}.</span><span className="min-w-0 flex-1 break-words">{entry.display_name}{entry.is_mine ? <strong className="ml-2 text-xs">Siz</strong> : null}{entry.unavailable ? <span className="mt-1 block text-xs text-[var(--theme-defilig-text)]">İzinli / müsait değil</span> : manager && !entry.can_receive ? <span className="mt-1 block text-xs text-[var(--theme-muted)]">Uygulama hesabı eşleştirilmemiş</span> : null}</span>
-              {manager && managing ? <div className="flex shrink-0 gap-1">{([-1, 1] as const).map(direction => <button type="button" key={direction} aria-label={`${entry.display_name} ${direction < 0 ? "yukarı" : "aşağı"} taşı`} className="secondary-button !min-h-9 !px-2" disabled={busy || index + direction < 0 || index + direction >= ladder.entries.length} onClick={() => { const ids = ladder.entries.map(e => e.id); [ids[index], ids[index + direction]] = [ids[index + direction], ids[index]]; void command("reorder", { ladder_id: ladder.id, entry_ids: ids }); }}>{direction < 0 ? <ArrowUp size={15} /> : <ArrowDown size={15} />}</button>)}</div> : null}
-            </li>;
-          })}</ol>
+          {ladder ? (
+            <DefiligStandings
+              ladder={ladder}
+              challenges={s.challenges}
+              manager={manager}
+              managing={managing}
+              search={search}
+              revision={s.settings.revision}
+              busy={busy}
+              command={command}
+            />
+          ) : null}
         </div>
         {ladder ? <DefiligMembership key={ladder.id} snapshot={s} ladderId={ladder.id} userId={userId} members={members} manager={manager && managing} busy={busy} command={command} /> : null}
       </> : <CompetitionMatchHistory matches={completed} categories={s.ladders.filter(l => l.enabled || completed.some(match => match.categoryId === l.id))} color={DEFILIG_COLOR} />}
