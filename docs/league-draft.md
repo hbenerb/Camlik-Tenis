@@ -1,6 +1,6 @@
 # Admin lig taslağı
 
-2026–2027 sezonu Kasım 2026–Ekim 2027 arasındaki 12 ayı kapsar. Ana ekrandaki Lig kısayolu geçici olarak kapalıdır. Genel adminler ve ilgili sezonun yöneticileri **Admin Paneli → Arşiv → Kayıtlı lig sezonları** üzerinden lige ulaşabilir.
+2026–2027 sezonu Kasım 2026–Ekim 2027 arasındaki 12 ayı kapsar. Bu ilk sezon pasif başlar. Genel adminler ve ilgili sezonun yöneticileri **Admin Paneli → Arşiv → Kayıtlı lig sezonları** üzerinden lige ulaşabilir.
 
 | Kategori | Katılımcı/çift | İlk grup büyüklükleri | Yıllık maç |
 | --- | ---: | --- | ---: |
@@ -16,15 +16,17 @@ Sıralama ardışık gruplara bölünür. Grup 1 toplam grup sayısı kadar puan
 
 ## Veri erişimi ve kayıt
 
+**Admin Paneli → Lig → Yeni Lig** ile bir şablon lig seçip ad ve başlangıç ayı girin. Katılımcılar, gruplar ve fikstür bağımsız bir kayda kopyalanır. Sonuçlar ve yönetici atamaları aktarılmaz. Yeni lig pasif başlar. [Görünürlük ve yönetim yetkileri](competition-admin-access.md) her lig için ayrı belirlenir.
+
 Admin Panel → **Lig** alanında lig adı, sezon başlangıç ayı, katılımcı sıralaması ve grup kapasiteleri düzenlenir. Ay etiketleri kayıtlı sezon başlangıcını izler. **Defilig** ayrı bir yönetim alanı ve bağımsız sıralama kopyasıdır; ayrıntılar [Defilig belgesinde](defilig.md).
 
-Arşivden bir lig seçmek doğrudan **Sıralama** sekmesini açar. Her oyuncunun/çiftin genel sıra numarası ve grubu görünür; gruplar başlıklarla ayrılır. Kategoriler yan yana sekmelerle, grup açılır listeyle seçilir. Düzenleme araçları Admin Panel → Lig alanındadır.
+Ana ekrandan veya arşivden bir lig seçmek doğrudan **Sıralama** sekmesini açar. Her oyuncunun/çiftin genel sıra numarası ve grubu görünür; gruplar başlıklarla ayrılır. Kategoriler yan yana sekmelerle, grup açılır listeyle seçilir. Düzenleme araçları Admin Panel → Lig alanındadır.
 
 **Maçlar** sekmesi sadece `private.league_match_results` içinde kaydedilmiş oynanmış maçları gösterir; aylık fikstür karşılaşmaları oynanmış sayılmaz. Sonuçlar Admin Panel → Lig → **Lig maç sonuçları** alanında fikstür eşleşmesi, gerçek tarih/saat, kazanan, skor ve isteğe bağlı kort bilgisiyle kaydedilir veya düzeltilir. Maçlar günlere ayrılır; gün/hafta/ay/özel tarih aralığı, oyuncu, kategori, grup ve tarih sırası filtreleri kullanılabilir.
 
-Sonuç okuma/yazma işlemleri admin yetkisi ve revizyon kontrolü kullanır. Oynanmış bir maçın oyuncularını/grubunu değiştiren fikstür düzenlemeleri reddedilir; kayıtlı geçmiş farklı eşleşmelere taşınamaz. Tarihler İstanbul saat diliminde filtrelenir ve gösterilir.
+Lige erişenler sonuçları okuyabilir. Sonuç kaydı o lige ait yönetim yetkisi ve güncel revizyon gerektirir. Oynanmış bir maçın oyuncularını/grubunu değiştiren fikstür düzenlemeleri reddedilir; kayıtlı geçmiş farklı eşleşmelere taşınamaz. Tarihler İstanbul saat diliminde filtrelenir ve gösterilir.
 
-- `league_drafts` sezonu, kaynak kopyalama tarihini ve revizyonu saklar; `league_draft_categories` beş kategori kopyasını saklar. Her iki tabloda admin RLS politikaları vardır; misafire tablo veya RPC izni verilmez.
+- `league_drafts` sezonu, kaynak kopyalama tarihini ve revizyonu saklar; `league_draft_categories` beş kategori kopyasını saklar. Her iki tabloda kayda göre erişimi sınırlayan RLS politikaları vardır. Misafire tablo veya RPC izni verilmez.
 - `read_league_draft(p_id)` tek bir veritabanı anlık görüntüsünden başlık ve kategorileri birlikte okur.
 - `save_league_draft(p_id, p_expected_revision, p_categories)` kaynak katılımcıları/partnerleri korur, grupları doğrular, 12 aylık fikstürü yeniden üretir ve bütün kategorileri tek işlemde kaydeder. Eski revizyon `40001` hatasıyla reddedilir.
 - Kaydetme/yükleme hataları yerel düzenlemeleri korur. Hesap değişikliği veya çıkışta özel lig durumu temizlenir.

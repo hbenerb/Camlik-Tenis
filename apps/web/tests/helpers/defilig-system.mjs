@@ -14,7 +14,7 @@ export async function setup(t,{enabled=true}={}){
  const db=new PGlite();t.after(()=>db.close());
  await db.exec(`create role anon;create role authenticated;create schema auth;grant usage on schema public,auth to anon,authenticated;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.uid',true),'')::uuid$$;
- create table public.profiles(id uuid primary key,full_name text,email text,app_role text default 'user',can_book boolean default false);
+ create table public.profiles(id uuid primary key,full_name text,email text,app_role text default 'user',is_trainer boolean not null default false,can_book boolean default false);
  create function public.is_admin() returns boolean language sql stable security definer set search_path='' as $$select coalesce((select app_role in('admin','super_admin') from public.profiles where id=auth.uid()),false)$$;
  create table public.courts(id uuid primary key,name text);create table public.club_settings(id integer primary key,title text);
  grant select on public.profiles,public.courts,public.club_settings to authenticated;
@@ -35,13 +35,14 @@ export async function setup(t,{enabled=true}={}){
  const fixture=JSON.parse(readFileSync(new URL('../fixtures/finals-2026-10-13.json',import.meta.url),'utf8'));
  const draft=createLeagueDraft(fixture);
  await db.query('insert into public.tournaments values($1,$2,true),($3,$4,false),($5,$6,false)',[draft.source_tournament_id,'Kaynak',uid(901),'Yetkili turnuva',uid(902),'Diğer turnuva']);
- const migrations=['20261016160834_admin_league_draft','20261102120129_defilig_system_and_league_settings','20261102120332_explicit_defilig_table_denial','20261102135021_competition_match_history','20261214135924_scoped_competition_management','20261214135931_defilig_ladder_operations','20261214170209_defilig_category_selection'];
+ const migrations=['20261016160834_admin_league_draft','20261102120129_defilig_system_and_league_settings','20261102120332_explicit_defilig_table_denial','20261102135021_competition_match_history','20261214135924_scoped_competition_management','20261214135931_defilig_ladder_operations','20261214170209_defilig_category_selection','20261214175830_multiple_competitions'];
  for(const [i,name]of migrations.entries()){
    await db.exec(readFileSync(new URL(`../../../../supabase/migrations/${name}.sql`,import.meta.url),'utf8'));
    if(i===0){await db.query('insert into public.league_drafts(id,name,source_tournament_id,source_tournament_name) values($1,$2,$3,$4)',[draft.id,draft.name,draft.source_tournament_id,draft.source_tournament_name]);for(const [n,c]of draft.categories.entries())await db.query('insert into public.league_draft_categories values($1,$2,$3,$4)',[draft.id,c.key,n,c]);}
  }
  await as(db,1);await grant(db,9,'defilig','1');
  if(enabled){
+   await db.query("select public.set_competition_visibility('defilig','1',true,'all',$1)",[(await read(db)).settings.revision]);
    const s=(await read(db)).settings;
    const [{tomorrow}]=(await db.query("select ((clock_timestamp() at time zone 'Europe/Istanbul')::date + 1)::text as tomorrow")).rows;
    await command(db,'settings',{...s,enabled:true,join_deadline:s.join_deadline>tomorrow?s.join_deadline:tomorrow});

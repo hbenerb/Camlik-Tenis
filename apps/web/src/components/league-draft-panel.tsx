@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   leagueEntryGroup,
@@ -34,6 +34,7 @@ type LeagueDraftPanelProps = {
   ) => Promise<LeagueDraft>;
   onReload: () => void;
   onBack: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 const groupSizeOptions = [4, 6, 8, 10];
@@ -98,7 +99,7 @@ export function LeagueDraftPanel(props: LeagueDraftPanelProps) {
 function AdminBadge() {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2563eb]/40 px-2.5 py-1 text-xs font-semibold">
-      <ShieldCheck aria-hidden="true" className="text-[#2563eb]" size={14} /> Yalnızca adminler
+      <ShieldCheck aria-hidden="true" className="text-[#2563eb]" size={14} /> Yalnızca adminler düzenleyebilir
     </span>
   );
 }
@@ -110,6 +111,7 @@ function LeagueDraftEditor({
   onSave,
   onReload,
   onBack,
+  onDirtyChange,
 }: LeagueDraftPanelProps & { draft: LeagueDraft }) {
   const [receivedDraft, setReceivedDraft] = useState(draft);
   const [source, setSource] = useState(draft);
@@ -134,6 +136,7 @@ function LeagueDraftEditor({
     () => JSON.stringify(categories) !== JSON.stringify(source.categories),
     [categories, source.categories],
   );
+  useEffect(() => { onDirtyChange?.(dirty || isSaving); }, [dirty, isSaving, onDirtyChange]);
   const issues = categories.flatMap((category) => {
     const issue = validateLeagueCategory(category);
     return issue ? [issue.startsWith(`${category.name}:`) ? issue : `${category.name}: ${issue}`] : [];
@@ -191,7 +194,7 @@ function LeagueDraftEditor({
       </div>
 
       <header className="min-w-0 rounded-lg border border-[#2563eb]/35 bg-[var(--theme-surface)] p-4 sm:p-5">
-        <h2 className="text-xl font-bold leading-snug sm:text-2xl">{source.name}</h2>
+        <h2 className="break-words text-xl font-bold leading-snug sm:text-2xl">{source.name}</h2>
         <p className="mt-1 text-sm text-[var(--theme-muted)]">{leagueMonthLabel(0, source.season_start)} – {leagueMonthLabel(11, source.season_start)}</p>
         <p className="mt-2 text-sm leading-relaxed text-[var(--theme-muted)]">
           {categories.length} kategori · {totalEntrants} katılımcı/çift · {issues.length ? "Fikstür için grup kapasitelerini tamamlayın" : `${totalEntrants / 2} maç/ay · ${totalMatches} maç`}

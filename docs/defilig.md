@@ -1,16 +1,18 @@
 # Defilig
 
-Mavi **Defilig** butonunu genel adminler ve Defilig yöneticileri görür. Yönetime **Admin Paneli → Defilig** yoluyla veya Defilig başlığındaki dişli simgesinden girilir. Yönetim açıkken maç teklifi düğmesi gizlenir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır.
+Her aktif Defilig erişimi olanların ana ekranında ayrı bir mavi düğmeyle görünür. Başlıktaki dişli simgesi yalnızca o Defilig’in yönetimini açar. **Admin Paneli → Defilig** alanında yönetim yetkisi olan kayıtlar arasında geçiş yapılabilir. Yönetim açıkken maç teklifi düğmesi gizlenir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır.
 
 ## Başlangıç ve ayarlar
 
-Lig’in turnuvadan alınmış başlangıç listesi bağımsız bir Defilig kopyası olarak saklanır. Erkek 32, Kadın 22, Double Kadın 4, Double Erkek 12 ve Double Mix 10 olmak üzere toplam 80 katılımcı/çift vardır. Çiftlerin oyuncu referansları korunur. Sonraki Lig veya turnuva değişiklikleri Defilig’i değiştirmez.
+**Yeni Defilig** ile ad ve son katılım tarihi belirlenir. Boş listeyle başlanabilir veya başka bir Defilig’in kategori seçimi, aktif oyuncuları, çiftleri ve sıralaması kopyalanabilir. Hesap eşleştirmeleri, yönetici atamaları, başvurular, teklifler, mesajlar ve sonuçlar kopyalanmaz.
+
+İlk Defilig’de Lig’in turnuvadan alınmış başlangıç listesi bağımsız bir Defilig kopyası olarak saklanır. Erkek 32, Kadın 22, Double Kadın 4, Double Erkek 12 ve Double Mix 10 olmak üzere toplam 80 katılımcı/çift vardır. Çiftlerin oyuncu referansları korunur. Sonraki Lig veya turnuva değişiklikleri Defilig’i değiştirmez.
 
 Başlangıçta X = **3 sıra**, yanıt süresi **72 saat**, kabulden sonra maç süresi **14 gün**. Admin bunları ve başlığı değiştirebilir. X, aynı kategorideki sıra farkıdır; oyuncunun seviye etiketi değildir.
 
 Rövanş bekleme süresi **7 gün**dür. Varsayılan format iki set kazanan, 6 oyunluk setler, 7 puanlık set tie-breaki ve 10 puanlık karar maç tie-breakidir. Tek set/kısa set/normal karar seti, çiftler teklifleri, katılım başvuruları ve kulüp kural metni ayrı ayrı ayarlanır. Maçın formatı teklif anında kopyalanır; sonraki ayar değişikliği açık maçı değiştirmez. Tek set seçildiğinde normal set kullanılır.
 
-Defilig şu anda yalnızca yöneticilere açık. **Defilig’i oyunculara aç** etkinleştirildiğinde üyeler **Mesajlar → Defilig** üzerinden erişir. Ana ekrandaki mavi kısayol yöneticilere özel kalır.
+İlk Defilig yalnızca yöneticilere açık başlar. Erişimi olan hesaplar **Mesajlar** bölümündeki kısayolu da kullanabilir. **Oyuncular maç teklifi gönderebilir** ayarı yeni teklifleri kontrol eder. Katılım ve görünürlük ayrıca belirlenir. Pasife alındığında bekleyen hatırlatmalar iptal edilir. Yeniden açıldığında yalnızca erişimi süren oyuncuların geçerli hatırlatmaları yeniden planlanır.
 
 **Ayarlar** ve **Oyuncular** kapalı açılır. **Oyuncular** altında hesap eşleştirmeleri, kategori katılımcıları ve çiftler ile katılım başvuruları bulunur. Bekleyen başvuru sayısı başlıkta görünür.
 
@@ -46,7 +48,7 @@ Ana ekranda **Sıralama** ve **Maçlar** sekmeleri vardır; Sıralama doğrudan 
 
 ## Veri ve doğrulama
 
-Defilig verileri API’ye açılmayan `private` şemasındadır. Tablolarda RLS ve doğrudan erişimi reddeden politikalar vardır. `read_defilig` ve `defilig_command` oturum/yetki denetimli işlemleri çağırır. Bütün yazmalar ortak ayar satırını kilitler; revizyon kontrolü eski ekranın güncel veriyi ezmesini engeller. Sıra kayması, maç kapanışı ve bildirimler tek transaction içindedir. Misafirlerin RPC erişimi yoktur; üye erişimi oyuncu teklifleri ayarına bağlıdır. Hesap eşleştirmeleri yalnızca admin yanıtlarında bulunur.
+Defilig verileri API’ye açılmayan `private` şemasındadır. Tablolarda RLS ve doğrudan erişimi reddeden politikalar vardır. `read_defilig` ve `defilig_command` oturum/yetki denetimli işlemleri çağırır. Her komut `p_id` ile seçilen Defilig’in ayar satırını kilitler. Revizyon kontrolü eski ekranın güncel veriyi ezmesini engeller. Sıra kayması, maç kapanışı ve bildirimler tek transaction içindedir. Misafirlerin RPC erişimi yoktur. Üye erişimi kaydın durumuna ve görünürlüğüne bağlıdır. Hesap eşleştirmeleri yalnızca admin yanıtlarında bulunur.
 
 Lig yönetimi ad ve başlangıç ayını revizyon kontrollü `save_league_settings` ile kaydeder. Fikstürün ay adları kayıtlı sezon başlangıcını izler; grup/sıralama editörü korunur.
 

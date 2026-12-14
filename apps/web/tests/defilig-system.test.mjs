@@ -34,6 +34,7 @@ test('category settings validate the selection, enforce Defilig scope, and survi
 
 test('the Istanbul deadline includes its final day, permits pending reviews and can be extended', async t => {
   const {db, a, b} = await setup(t, {enabled: false});
+  await db.query("select public.set_competition_visibility('defilig','1',true,'all',$1)", [(await read(db)).settings.revision]);
   const initial = await read(db);
   assert.equal(initial.settings.join_deadline, '2026-12-31');
   const [{today, yesterday, tomorrow, hour}] = (await db.query(`
@@ -190,7 +191,7 @@ test('walkover/retirement are reasoned, disputed results wait for manager, lates
 });
 test('expiry does not fabricate a winner; scoped manager can extend; paused new offers do not prevent finishing an existing match',async t=>{
  const {db,a,b}=await setup(t);await as(db,2);const c=await offer(db,a,b);await db.exec('reset role');await db.query("update private.defilig_challenges set expires_at=now()-interval '1 hour' where id=$1",[c.id]);await as(db,2);assert.equal((await read(db)).challenges[0].status,'expired');
- await as(db,9);await command(db,'extend',{challenge_id:c.id,deadline:new Date(Date.now()+86400000).toISOString(),reason:'Oyunculara ek süre'});await as(db,3);await command(db,'accept',{challenge_id:c.id});await as(db,9);const s=(await read(db)).settings;await command(db,'settings',{...s,enabled:false});await as(db,2);
+ await as(db,9);await command(db,'extend',{challenge_id:c.id,deadline:new Date(Date.now()+86400000).toISOString(),reason:'Oyunculara ek süre'});await as(db,3);await command(db,'accept',{challenge_id:c.id});await as(db,9);const s=(await read(db)).settings;await command(db,'settings',{...s,allow_offers:false});assert.equal((await read(db)).settings.enabled,false);await as(db,2);
  await command(db,'report',{challenge_id:c.id,winner_id:a,score_sets:normalSets,result_kind:'normal'});await as(db,3);await command(db,'confirm',{challenge_id:c.id});assert.equal((await read(db)).challenges[0].status,'completed');
 });
 

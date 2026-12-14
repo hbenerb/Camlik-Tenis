@@ -120,20 +120,22 @@ import { TournamentRoundFields } from "@/components/tournament-round-fields";
 import { TOURNAMENT_ROUND_LABELS } from "@/lib/tournament-finals";
 import { inferTournamentRoundSelection, validateTournamentRoundSelection } from "@/lib/tournament-round-selection";
 import { CompetitionAdminAccess, ScopedCompetitionDashboard } from "@/components/competition-admin-access";
-import { canManageCompetition, hasCompetitionAdminAccess, type CompetitionAccess } from "@/lib/competition-access";
+import { canManageCompetition, hasCompetitionAdminAccess } from "@/lib/competition-access";
 import { DefiligPanel } from "@/components/defilig-panel";
 import { DEFILIG_COLOR } from "@/lib/defilig";
-import { LeagueAdminPanel } from "@/components/league-admin-panel";
+import { LeagueInstance } from "@/components/league-instance";
+import { CompetitionManager } from "@/components/competition-manager";
+import { useCompetitionCatalog } from "@/lib/use-competition-catalog";
+import type { CatalogKind, CompetitionRecord } from "@/lib/competition-catalog";
 import { competitionDateKey } from "@/lib/competition-matches";
 import { CompetitionArchive } from "@/components/competition-archive";
 import { LeaguePodiumIcon } from "@/components/league-podium-icon";
-import { LEAGUE_DRAFT_ID, prepareLeagueCategories } from "@/lib/league-draft";
-import type { LeagueCategoryDraft, LeagueDraft } from "@/lib/league-draft";
+import { LEAGUE_COLOR } from "@/lib/league-draft";
 
 type AppTab =
   | "calendar"
   | "tournaments"
-  | "defilig"
+  | "competition"
   | "reservations"
   | "messages"
   | "profile"
@@ -1587,17 +1589,15 @@ export function ClubApp() {
   const [user, setUser] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [competitionAccess, setCompetitionAccess] = useState<CompetitionAccess | null>(null);
+  const sessionUserId = useRef<string | null>(null);
+  const { records: competitions, access: competitionAccess, refresh: refreshCatalog, error: catalogError } =
+    useCompetitionCatalog(isGuest ? undefined : user?.id);
+  const [selectedCompetition, setSelectedCompetition] = useState<Pick<CompetitionRecord, "kind" | "id"> | null>(null);
   const [settings, setSettings] = useState<ClubSettings>(defaultSettings);
   const [settingsDraft, setSettingsDraft] =
     useState<ClubSettings>(defaultSettings);
   const [courts, setCourts] = useState<Court[]>([]);
   const [tournaments, setTournaments] = useState<TournamentWithDetails[]>([]);
-  const [leagueDraft, setLeagueDraft] = useState<LeagueDraft | null>(null);
-  const [isLeagueLoading, setIsLeagueLoading] = useState(false);
-  const [leagueError, setLeagueError] = useState<string | null>(null);
-  const leagueAccess = useRef({ userId: null as string | null, admin: false, generation: 0 });
-  const leagueLoadedGeneration = useRef<number | null>(null);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(
     null,
   );
@@ -1772,8 +1772,6 @@ export function ClubApp() {
   );
 
   const canManageReservations = isAdmin(profile);
-  const canManageLeague = canManageCompetition(profile, competitionAccess, "league", LEAGUE_DRAFT_ID);
-  const canManageDefilig = canManageCompetition(profile, competitionAccess, "defilig", "1");
   const canAccessAdmin = hasCompetitionAdminAccess(profile, competitionAccess);
   const canManageAnyTournament = isAdmin(profile) || Boolean(competitionAccess?.user_id === profile?.id && competitionAccess?.grants.some(g => g.kind === "tournament"));
   function canManageTournament(id: string) { return canManageCompetition(profile, competitionAccess, "tournament", id); }
@@ -2418,72 +2416,9 @@ export function ClubApp() {
     });
   }, [supabase]);
 
-  const readLeagueDraft = useCallback(async (): Promise<LeagueDraft | null> => {
-    if (!supabase) throw new Error("Lig bağlantısı kurulamadı.");
-    const { data, error } = await supabase.rpc("read_league_draft", { p_id: LEAGUE_DRAFT_ID });
-    if (error) {
-      throw new Error("Lig taslağı okunamadı. Bağlantıyı kontrol edip yeniden deneyin.");
-    }
-    if (!data) return null;
-    const payloads = (data as LeagueDraft).categories;
-    if (!Array.isArray(payloads)) throw new Error("Lig kategorileri okunamadı. Taslağı yeniden yükleyin.");
-    if (payloads.length !== 5) throw new Error("Lig kategorileri eksik. Taslağı yeniden yükleyin.");
-    prepareLeagueCategories(payloads);
-    return data as LeagueDraft;
-  }, [supabase]);
-
-  const loadLeagueData = useCallback(async () => {
-    const access = { ...leagueAccess.current };
-    if (!access.admin || !access.userId) return;
-    const stillAuthorized = () => leagueAccess.current.admin &&
-      leagueAccess.current.userId === access.userId &&
-      leagueAccess.current.generation === access.generation;
-    setIsLeagueLoading(true);
-    setLeagueError(null);
-    try {
-      const draft = await readLeagueDraft();
-      if (stillAuthorized()) {
-        leagueLoadedGeneration.current = access.generation;
-        setLeagueDraft(draft);
-      }
-    } catch (error) {
-      if (stillAuthorized()) setLeagueError(error instanceof Error ? error.message : "Lig taslağı yüklenemedi.");
-    } finally {
-      if (stillAuthorized()) setIsLeagueLoading(false);
-    }
-  }, [readLeagueDraft]);
-
-  async function saveLeagueDraft(categories: LeagueCategoryDraft[], expectedRevision: number): Promise<LeagueDraft> {
-    const access = { ...leagueAccess.current };
-    if (!supabase || !access.admin || !user || access.userId !== user.id || !canManageLeague) {
-      throw new Error("Lig taslağını yalnızca adminler kaydedebilir.");
-    }
-    const { error } = await supabase.rpc("save_league_draft", {
-      p_id: LEAGUE_DRAFT_ID,
-      p_expected_revision: expectedRevision,
-      p_categories: prepareLeagueCategories(categories),
-    });
-    if (error) {
-      throw new Error(error.code === "40001"
-        ? "Başka bir admin taslağı güncelledi. Düzenlemeleriniz korunuyor; güncel taslağı yükleyip tekrar düzenleyin."
-        : `Lig taslağı kaydedilemedi: ${error.message}`);
-    }
-    const saved = await readLeagueDraft();
-    if (!leagueAccess.current.admin || leagueAccess.current.userId !== access.userId ||
-      leagueAccess.current.generation !== access.generation) {
-      throw new Error("Oturum değişti. Lig taslağını admin hesabınızla yeniden açın.");
-    }
-    if (!saved) throw new Error("Kayıt tamamlandı ancak taslak okunamadı. Yeniden yükleyin.");
-    setLeagueDraft(saved);
-    setLeagueError(null);
-    return saved;
-  }
-
   const loadGuestData = useCallback(async () => {
-    leagueAccess.current = { userId: null, admin: false, generation: leagueAccess.current.generation + 1 };
-    setLeagueDraft(null);
-    setLeagueError(null);
-    setIsLeagueLoading(false);
+    sessionUserId.current = null;
+    setSelectedCompetition(null);
     if (!supabase) {
       setIsLoading(false);
       return;
@@ -2575,11 +2510,10 @@ export function ClubApp() {
     const loadedAt = new Date();
     setCurrentTime(loadedAt);
 
-    const [initialProfileResult, settingsResult, courtsResult, accessResult] = await Promise.all([
+    const [initialProfileResult, settingsResult, courtsResult] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", currentUser.id).maybeSingle(),
       supabase.from("club_settings").select("*").eq("id", 1).maybeSingle(),
       supabase.from("courts").select("*").order("display_order"),
-      supabase.rpc("read_competition_access"),
     ]);
 
     let loadedProfile = initialProfileResult.data as Profile | null;
@@ -2617,16 +2551,7 @@ export function ClubApp() {
       loadedProfile = repairedProfileResult.data as Profile;
     }
 
-    if (leagueAccess.current.userId !== currentUser.id) return;
-    const loadedAccess = accessResult.error ? null : accessResult.data as CompetitionAccess | null;
-    setCompetitionAccess(loadedAccess);
-    leagueAccess.current.admin = canManageCompetition(loadedProfile, loadedAccess, "league", LEAGUE_DRAFT_ID);
-    if (!leagueAccess.current.admin) {
-      leagueAccess.current.generation += 1;
-      setLeagueDraft(null);
-      setLeagueError(null);
-      setIsLeagueLoading(false);
-    }
+    if (sessionUserId.current !== currentUser.id) return;
 
     const loadedSettings = (settingsResult.data as ClubSettings | null) ?? defaultSettings;
     const loadedCourts = (courtsResult.data as Court[] | null) ?? [];
@@ -2755,13 +2680,10 @@ export function ClubApp() {
     await Promise.all([
       loadUserNotifications(currentUser, loadedAt),
       loadTournamentData(),
-      leagueAccess.current.admin && leagueLoadedGeneration.current !== leagueAccess.current.generation
-        ? loadLeagueData() : Promise.resolve(),
     ]);
     setIsLoading(false);
     void processDueNotifications(currentUser, loadedProfile);
   }, [
-    loadLeagueData,
     loadTournamentData,
     loadUserNotifications,
     processDueNotifications,
@@ -2776,14 +2698,11 @@ export function ClubApp() {
     let isMounted = true;
     let authEventSeen = false;
     function applySessionUser(nextUser: User | null) {
-      if (leagueAccess.current.userId !== (nextUser?.id ?? null)) {
-        leagueAccess.current = { userId: nextUser?.id ?? null, admin: false, generation: leagueAccess.current.generation + 1 };
-        setLeagueDraft(null);
-        setLeagueError(null);
-        setIsLeagueLoading(false);
+      if (sessionUserId.current !== (nextUser?.id ?? null)) {
+        sessionUserId.current = nextUser?.id ?? null;
+        setSelectedCompetition(null);
         setProfile(null);
-        setCompetitionAccess(null);
-        setActiveTab((current) => current === "defilig" ? "calendar" : current);
+        setActiveTab(current => current === "competition" || current === "admin" ? "calendar" : current);
       }
       setUser((current) => current?.id === nextUser?.id ? current : nextUser);
     }
@@ -3058,10 +2977,8 @@ export function ClubApp() {
       return;
     }
 
-    leagueAccess.current = { userId: null, admin: false, generation: leagueAccess.current.generation + 1 };
-    setLeagueDraft(null);
-    setLeagueError(null);
-    setIsLeagueLoading(false);
+    sessionUserId.current = null;
+    setSelectedCompetition(null);
     window.sessionStorage.removeItem(GUEST_SESSION_STORAGE_KEY);
     if (!isGuest) {
       await supabase.auth.signOut();
@@ -5761,26 +5678,54 @@ export function ClubApp() {
     );
   }
 
+  const activeCompetitions = competitions.filter(item => item.is_active);
+  const currentCompetition = activeCompetitions.find(item =>
+    item.kind === selectedCompetition?.kind && item.id === selectedCompetition.id);
   const visibleActiveTab = mustCompleteProfile
     ? "profile"
     : isGuest && activeTab !== "calendar" && activeTab !== "tournaments"
       ? "calendar"
-      : ((activeTab === "defilig" && (!canManageDefilig || profile?.id !== user?.id)) || (activeTab === "admin" && !canAccessAdmin))
+      : (activeTab === "competition" && !currentCompetition) || (activeTab === "admin" && !canAccessAdmin)
         ? "calendar"
         : activeTab;
-  const isTournamentView = visibleActiveTab === "tournaments" || visibleActiveTab === "defilig";
+  const isTournamentView = visibleActiveTab === "tournaments" || visibleActiveTab === "competition";
   const isAdminView = visibleActiveTab === "admin";
-  const canBrowseLeagues = isAdmin(profile) || Boolean(competitionAccess?.user_id === profile?.id && competitionAccess?.grants.some(g => g.kind === "league"));
-  const archive = isAdminView && (canManageAnyTournament || canBrowseLeagues) ? (
+  const globalAdmin = isAdmin(profile);
+  const archive = isAdminView && user && (canManageAnyTournament || competitions.some(item => item.can_manage && !item.is_active)) ? (
     <CompetitionArchive
-      key={user?.id}
+      key={user.id}
       tournaments={tournaments.filter(t => !t.is_active && canManageTournament(t.id))}
       currentTime={currentTime}
-      league={canManageLeague ? leagueDraft : null}
-      leagueLoading={canManageLeague && isLeagueLoading}
-      leagueError={canManageLeague ? leagueError : null}
+      competitions={competitions}
+      userId={user.id}
+      members={members}
     />
   ) : undefined;
+
+  function competitionAdmin(kind: CatalogKind) {
+    if (!user || (!globalAdmin && !competitions.some(item => item.kind === kind && item.can_manage))) return undefined;
+    const userId = user.id;
+    return (
+      <CompetitionManager key={`${userId}:${kind}`} kind={kind} competitions={competitions}
+        globalAdmin={globalAdmin} onRefresh={refreshCatalog}>
+        {(record, onDirtyChange) => record.kind === "league" ? (
+          <LeagueInstance key={record.id} id={record.id} name={record.name} revision={record.revision} admin
+            onSaved={refreshCatalog} onDirtyChange={onDirtyChange} onBack={() => setActiveTab("calendar")} />
+        ) : (
+          <DefiligPanel key={record.id} userId={userId} competitionId={record.id} revision={record.revision}
+            admin settingsMode members={members} onSaved={refreshCatalog} onDirtyChange={onDirtyChange} />
+        )}
+      </CompetitionManager>
+    );
+  }
+
+  function openCompetition(record: CompetitionRecord) {
+    setSelectedCompetition({ kind: record.kind, id: record.id });
+    setActiveTab("competition");
+  }
+  const competitionButtons = activeCompetitions.map(record => (
+    <CompetitionShortcut key={`${record.kind}:${record.id}`} record={record} onOpen={() => openCompetition(record)} />
+  ));
 
   function openAdmin() {
     if (visibleActiveTab === "admin") return;
@@ -5875,7 +5820,7 @@ export function ClubApp() {
             }}
             tournaments={activeTournaments}
           />
-          {canManageDefilig ? <DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /> : null}
+          {competitionButtons}
           <nav className="grid grid-cols-3 gap-1.5 lg:flex lg:flex-col lg:justify-start lg:gap-2">
             <NavButton
               icon={<CalendarDays size={22} />}
@@ -5936,7 +5881,7 @@ export function ClubApp() {
                   }}
                   tournaments={activeTournaments}
                 />
-                {canManageDefilig ? <DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /> : null}
+                {competitionButtons}
               </div>
               {isGuest && visibleActiveTab !== "calendar" ? (
                 <nav className="mb-3 grid grid-cols-1 gap-1.5 lg:hidden">
@@ -6052,8 +5997,21 @@ export function ClubApp() {
             />
           ) : null}
 
-          {visibleActiveTab === "defilig" && canManageDefilig && user ? (
-            <DefiligPanel key={user.id} userId={user.id} admin members={members} onBack={() => setActiveTab("calendar")} />
+          {visibleActiveTab === "competition" && currentCompetition && user ? (
+            currentCompetition.kind === "defilig" ? (
+              <DefiligPanel key={`${user.id}:${currentCompetition.id}:${currentCompetition.can_manage}`} userId={user.id}
+                competitionId={currentCompetition.id} revision={currentCompetition.revision} onSaved={refreshCatalog}
+                admin={currentCompetition.can_manage} members={members} onBack={() => setActiveTab("calendar")} />
+            ) : (
+              <LeagueInstance key={user.id} id={currentCompetition.id} name={currentCompetition.name}
+                revision={currentCompetition.revision} admin={false} onBack={() => setActiveTab("calendar")} />
+            )
+          ) : null}
+
+          {catalogError ? (
+            <p role="alert" className="mb-3 text-sm text-[var(--theme-warning-text)]">
+              Yarışma listesi güncellenemedi. <button type="button" className="underline" onClick={() => void refreshCatalog().catch(() => {})}>Tekrar dene</button>
+            </p>
           ) : null}
 
           {!isLoading && visibleActiveTab === "calendar" ? (
@@ -6113,7 +6071,16 @@ export function ClubApp() {
 
           {!isLoading && !isGuest && user && visibleActiveTab === "messages" ? (
             <div className="space-y-6">
-            <DefiligPanel key={`${user.id}:${profile?.app_role}`} userId={user.id} admin={canManageDefilig} members={members} />
+            {activeCompetitions.some(item => item.kind === "defilig") ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {activeCompetitions.filter(item => item.kind === "defilig").map(record => (
+                  <button key={record.id} className="secondary-button gap-2" type="button" onClick={() => openCompetition(record)}>
+                    <LeaguePodiumIcon accent={DEFILIG_COLOR} className="size-7 shrink-0" />
+                    <span className="min-w-0 break-words">{record.name} · Teklifler</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <MessagesPanel
               currentTime={currentTime}
               notifications={userNotifications}
@@ -6140,8 +6107,8 @@ export function ClubApp() {
           {!isLoading && visibleActiveTab === "admin" && profile && !isAdmin(profile) && canAccessAdmin ? (
             <ScopedCompetitionDashboard
               archive={archive}
-              league={canManageLeague ? <LeagueAdminPanel draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onSave={saveLeagueDraft} onReload={loadLeagueData} onBack={() => setActiveTab("calendar")} /> : undefined}
-              defilig={canManageDefilig && user ? <DefiligPanel key={user.id} userId={user.id} admin settingsMode members={members} /> : undefined}
+              league={competitionAdmin("league")}
+              defilig={competitionAdmin("defilig")}
               tournament={competitionAccess?.grants.some(g => g.kind === "tournament") ? <TournamentAdminPanel courts={courts} isSaving={isSaving} canCreate={false} onCreateTournament={createTournament} onSelectedTournamentChange={setSelectedTournamentId} onUpdateTournament={updateTournament} selectedTournamentId={selectedTournamentId} tournaments={tournaments.filter(t => canManageTournament(t.id))} /> : undefined}
             />
           ) : null}
@@ -6149,9 +6116,9 @@ export function ClubApp() {
           {!isLoading && visibleActiveTab === "admin" && profile && isAdmin(profile) ? (
             <AdminPanel
               archiveAdmin={archive}
-              permissionsAdmin={<CompetitionAdminAccess members={members} tournaments={tournaments} leagueId={LEAGUE_DRAFT_ID} leagueName={leagueDraft?.name ?? "Lig"} />}
-              leagueAdmin={<LeagueAdminPanel draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onSave={saveLeagueDraft} onReload={loadLeagueData} onBack={() => setActiveTab("calendar")} />}
-              defiligAdmin={user ? <DefiligPanel key={user.id} userId={user.id} admin settingsMode members={members} /> : null}
+              permissionsAdmin={<CompetitionAdminAccess members={members} tournaments={tournaments} competitions={competitions} />}
+              leagueAdmin={competitionAdmin("league")}
+              defiligAdmin={competitionAdmin("defilig")}
               adminNotifications={adminNotifications}
               courts={courts}
               currentProfile={profile}
@@ -11314,10 +11281,23 @@ function TournamentMatchEditDialog({
   );
 }
 
-function DefiligShortcutButton({ onOpen }: { onOpen: () => void }) {
-  return <button type="button" onClick={onOpen} className="tournament-shortcut-button mb-3 flex min-h-28 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold text-white transition hover:opacity-90 lg:min-h-14 lg:py-2" style={{ backgroundColor: DEFILIG_COLOR, borderColor: DEFILIG_COLOR, "--tournament-button-depth": darkenHexColor(DEFILIG_COLOR) } as CSSProperties}>
-    <LeaguePodiumIcon accent={DEFILIG_COLOR} className="size-16 shrink-0 lg:size-9" /><span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5"><span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Defilig</span><span className="text-xs font-medium opacity-90 lg:text-[10px]">Sıralama ve maç teklifleri</span></span>
-  </button>;
+function CompetitionShortcut({ record, onOpen }: { record: CompetitionRecord; onOpen: () => void }) {
+  const defilig = record.kind === "defilig";
+  const color = defilig ? DEFILIG_COLOR : LEAGUE_COLOR;
+  const subtitle = defilig
+    ? record.name === "Defilig" ? "Sıralama ve maç teklifleri" : "Defilig · Sıralama ve maç teklifleri"
+    : "Lig · Gruplar ve maçlar";
+  return (
+    <button type="button" onClick={onOpen} title={record.name}
+      className="tournament-shortcut-button mb-3 flex min-h-24 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold text-white transition hover:opacity-90 lg:min-h-14 lg:py-2"
+      style={{ backgroundColor: color, borderColor: color, "--tournament-button-depth": darkenHexColor(color) } as CSSProperties}>
+      <LeaguePodiumIcon accent={color} className="size-14 shrink-0 lg:size-9" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1 break-words lg:gap-0.5">
+        <span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">{record.name}</span>
+        <span className="text-xs font-medium opacity-90 lg:text-[10px]">{subtitle}</span>
+      </span>
+    </button>
+  );
 }
 
 function TournamentShortcutButtons({

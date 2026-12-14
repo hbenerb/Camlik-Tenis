@@ -37,7 +37,7 @@ export function DefiligStandings({ ladder, challenges, manager, managing, search
         {entry.unavailable ? (
           <span className="mt-1 block text-xs text-[var(--theme-defilig-text)]">İzinli / müsait değil</span>
         ) : manager && !entry.can_receive ? (
-          <span className="mt-1 block text-xs text-[var(--theme-muted)]">Uygulama hesabı eşleştirilmemiş</span>
+          <span className="mt-1 block text-xs text-[var(--theme-muted)]">Teklif alabilecek hesabı yok</span>
         ) : null}
       </span>
     </>;

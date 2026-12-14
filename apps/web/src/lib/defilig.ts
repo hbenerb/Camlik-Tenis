@@ -1,5 +1,6 @@
 export const DEFILIG_COLOR = "#2563eb";
 export type DefiligSettings = {
+  id: number; is_active: boolean; audience: import("./competition-catalog").Audience;
   title: string; enabled: boolean; max_rank_gap: number; response_hours: number;
   match_days: number; revision: number; source_tournament_name: string; source_captured_at: string;
   cooldown_days: number; allow_doubles: boolean; allow_join_requests: boolean; join_deadline: string; rules_text: string;

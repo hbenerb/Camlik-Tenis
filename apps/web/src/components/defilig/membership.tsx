@@ -39,7 +39,7 @@ export function DefiligMembership({ snapshot: s, ladderId, userId, members, mana
   const pending = s.join_requests.find(r => r.user_id === userId && r.ladder_id === ladderId && r.status === "pending");
   return <div className="space-y-3">
     {!manager && pending ? <p className={`${defiligBox} text-sm`}>Bu kategoride başvurunuz yönetici onayını bekliyor.</p> : null}
-    {!manager && !pending && !hasEntry && ladder?.enabled && (s.is_admin || s.settings.enabled) && s.settings.allow_join_requests && today <= s.settings.join_deadline ? (
+    {!manager && !pending && !hasEntry && ladder?.enabled && s.settings.is_active && s.settings.allow_join_requests && today <= s.settings.join_deadline ? (
       <details className={defiligBox}>
       <summary className="cursor-pointer font-bold">Defilig’e katıl / hesabımı eşleştir
         <span className="mt-1 block text-xs font-medium text-[var(--theme-muted)]">Son katılım {defiligDeadlineLabel(s.settings.join_deadline)} gün sonunda (TSİ)</span>

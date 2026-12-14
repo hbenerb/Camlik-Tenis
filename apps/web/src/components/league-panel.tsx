@@ -9,7 +9,8 @@ import { CompetitionTabs } from "@/components/competition-ui";
 import { CompetitionCategoryTabs } from "@/components/competition-category-tabs";
 import { CompetitionMatchHistory } from "@/components/competition-match-history";
 
-export function LeaguePanel({ draft, isLoading, error, onBack }: {
+export function LeaguePanel({ name, archive = false, draft, isLoading, error, onBack }: {
+  name: string; archive?: boolean;
   draft: LeagueDraft | null; isLoading: boolean; error: string | null; onBack: () => void;
 }) {
   const [tab, setTab] = useState<"standings" | "matches">("standings");
@@ -33,15 +34,16 @@ export function LeaguePanel({ draft, isLoading, error, onBack }: {
   const selected = draft?.categories.find(item => item.key === category) ?? draft?.categories[0];
   const selectedGroup = group === "all" || Number(group) <= (selected?.group_sizes.length ?? 0) ? group : "all";
   const ranked = selected?.entrants.map((entry, index) => ({ entry, rank: index + 1, group: leagueEntryGroup(selected, entry.id) })) ?? [];
-  return <section aria-label="Lig" className="min-w-0 space-y-4">
+  return <section aria-label={draft?.name ?? name} className="min-w-0 space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className="secondary-button gap-2" onClick={onBack}><ArrowLeft size={16} /> Arşive dön</button>
-      <h2 className="text-xl font-bold">Lig</h2>
-      <span className="flex items-center gap-1 text-xs text-[var(--theme-muted)]"><ShieldCheck size={14} /> Admin</span>
+      <button type="button" className="secondary-button gap-2" onClick={onBack}><ArrowLeft size={16} /> {archive ? "Arşive dön" : "Geri"}</button>
+      <h2 className="min-w-0 break-words text-xl font-bold">{draft?.name ?? name}</h2>
+      {archive ? <span className="flex items-center gap-1 text-xs text-[var(--theme-muted)]"><ShieldCheck size={14} /> Admin</span> : null}
     </div>
-    <CompetitionTabs value={tab} onChange={setTab} color={LEAGUE_COLOR} />
+    {draft ? <CompetitionTabs value={tab} onChange={setTab} color={LEAGUE_COLOR} /> : null}
     {error ? <p role="alert" className="text-sm text-[var(--theme-warning-text)]">{error}</p> : null}
-    {!draft ? <p role="status" className="text-sm">{isLoading ? "Lig yükleniyor…" : "Henüz Lig listesi bulunmuyor."}</p> : <>
+    {!draft && !error ? <p role="status" className="text-sm">{isLoading ? "Lig yükleniyor…" : "Henüz Lig listesi bulunmuyor."}</p> : null}
+    {draft ? <>
       {tab === "standings" && selected ? <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
         <div className="grid gap-3">
           <CompetitionCategoryTabs
@@ -60,6 +62,6 @@ export function LeaguePanel({ draft, isLoading, error, onBack }: {
         </ol>
       </div> : null}
       {tab === "matches" ? <>{resultsError ? <p role="alert" className="text-sm text-[var(--theme-warning-text)]">{resultsError}</p> : !resultsLoaded ? <p role="status" className="text-sm">Lig maçları yükleniyor…</p> : <CompetitionMatchHistory matches={leagueResultMatches(results)} categories={draft.categories.map(item => ({ id: item.key, name: item.name }))} color={LEAGUE_COLOR} groups />}</> : null}
-    </>}
+    </> : null}
   </section>;
 }

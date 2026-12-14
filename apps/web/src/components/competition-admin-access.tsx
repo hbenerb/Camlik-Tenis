@@ -3,18 +3,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { CompetitionKind } from "@/lib/competition-access";
+import type { CompetitionRecord } from "@/lib/competition-catalog";
 import type { Profile, TournamentWithDetails } from "@/lib/types";
 
 type GrantRow = { user_id: string; full_name: string | null; kind: CompetitionKind; resource_id: string };
 const labels = { tournament: "Turnuva", league: "Lig", defilig: "Defilig" };
 
-export function CompetitionAdminAccess({ members, tournaments, leagueId, leagueName }: {
-  members: Profile[]; tournaments: TournamentWithDetails[]; leagueId: string; leagueName: string;
+export function CompetitionAdminAccess({ members, tournaments, competitions }: {
+  members: Profile[]; tournaments: TournamentWithDetails[]; competitions: CompetitionRecord[];
 }) {
   const [grants, setGrants] = useState<GrantRow[]>([]);
   const [userId, setUserId] = useState("");
   const [kind, setKind] = useState<CompetitionKind>("defilig");
-  const [resourceId, setResourceId] = useState("1");
+  const [resourceId, setResourceId] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const supabase = getSupabaseBrowserClient();
@@ -26,24 +27,34 @@ export function CompetitionAdminAccess({ members, tournaments, leagueId, leagueN
     });
     return () => { active = false; };
   }, [supabase]);
-  const options = kind === "tournament" ? tournaments.map(t => ({ id: t.id, name: t.name })) : [{ id: kind === "league" ? leagueId : "1", name: kind === "league" ? leagueName : "Defilig" }];
-  const selectedResource = options.some(option => option.id === resourceId) ? resourceId : options[0]?.id ?? "";
+  const options = kind === "tournament" ? tournaments : competitions.filter(item => item.kind === kind && item.can_manage);
+  const selectedResource = resourceId
+    ? options.find(item => item.id === resourceId)?.id ?? ""
+    : options.length === 1 ? options[0].id : "";
   async function save(target: string, scope: CompetitionKind, id: string, enabled: boolean) {
-    if (!supabase || busy) return;
+    if (!supabase || busy || !target || !id) return;
     setBusy(true); setMessage(null);
     const { data, error } = await supabase.rpc("set_competition_admin", { p_user_id: target, p_kind: scope, p_id: id, p_enabled: enabled });
     if (error) setMessage(error.message);
     else { setGrants(data as GrantRow[]); setMessage(enabled ? "Yönetim yetkisi verildi. Kullanıcının sayfayı yenilemesi yeterli." : "Yönetim yetkisi kaldırıldı."); }
     setBusy(false);
   }
-  function resourceName(grant: GrantRow) { return grant.kind === "defilig" ? "Defilig" : grant.kind === "league" ? leagueName : tournaments.find(t => t.id === grant.resource_id)?.name ?? "Silinmiş turnuva"; }
+  function resourceName(grant: GrantRow) {
+    if (grant.kind === "tournament") return tournaments.find(item => item.id === grant.resource_id)?.name ?? "Silinmiş turnuva";
+    return competitions.find(item => item.kind === grant.kind && item.id === grant.resource_id)?.name ?? "Kayıt bulunamadı";
+  }
   return <section className="space-y-4 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
     <h2 className="text-xl font-bold">Turnuva ve lig yöneticileri</h2>
     <p className="text-sm text-[var(--theme-muted)]">Bir kişiye yalnızca seçili yarışmanın yönetimini açın. Genel admin rolü, üye yönetimi, kort ve kulüp ayarları bu yetkiye dahil değildir.</p>
-    <form className="grid gap-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void save(userId, kind, selectedResource, true); }}>
+    <form className="grid gap-3 sm:grid-cols-2 [&>label]:min-w-0" onSubmit={event => { event.preventDefault(); void save(userId, kind, selectedResource, true); }}>
       <label className="text-sm">Kişi<select className="input mt-1" required value={userId} onChange={event => setUserId(event.target.value)}><option value="">Kişi seçin</option>{members.map(member => <option key={member.id} value={member.id}>{member.full_name ?? member.email}</option>)}</select></label>
       <label className="text-sm">Yönetim türü<select className="input mt-1" value={kind} onChange={event => { setKind(event.target.value as CompetitionKind); setResourceId(""); }}>{Object.entries(labels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      <label className="text-sm">Yetki verilecek yarışma<select className="input mt-1" required value={selectedResource} onChange={event => setResourceId(event.target.value)}>{options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select></label>
+      <label className="text-sm">Yetki verilecek yarışma
+        <select className="input mt-1" required disabled={!options.length || busy} value={selectedResource} onChange={event => setResourceId(event.target.value)}>
+          <option value="" disabled>{options.length ? "Yarışma seçin" : "Bu türde kayıt yok"}</option>
+          {options.map(option => <option key={option.id} value={option.id}>{option.name}{option.is_active ? "" : " · Pasif"}</option>)}
+        </select>
+      </label>
       <button className="primary-button self-end" type="submit" disabled={busy || !userId || !selectedResource}>Yönetim yetkisi ver</button>
     </form>
     {message ? <p role="status" className="text-sm">{message}</p> : null}

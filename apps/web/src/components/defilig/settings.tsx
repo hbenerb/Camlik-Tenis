@@ -6,16 +6,18 @@ import type { DefiligCommand, DefiligSettings, DefiligSnapshot } from "@/lib/def
 import { DefiligFoldout } from "./foldout";
 import { defiligButton } from "./styles";
 
-export function DefiligSettingsForm({ settings: s, ladders, busy, command }: { settings: DefiligSettings; ladders: DefiligSnapshot["ladders"]; busy: boolean; command: DefiligCommand }) {
+export function DefiligSettingsForm({ settings: s, ladders, busy, command, onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void; settings: DefiligSettings; ladders: DefiligSnapshot["ladders"]; busy: boolean; command: DefiligCommand }) {
   const [selected, setSelected] = useState(() => ladders.filter(ladder => ladder.enabled).map(ladder => ladder.id));
   const [saved, setSaved] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const f = new FormData(event.currentTarget);
     if (!selected.length) return;
-    setSaved(await command("settings", { enabled_ladder_ids: selected, join_deadline: f.get("joinDeadline"), title: f.get("title"), enabled: f.has("enabled"), max_rank_gap: Number(f.get("gap")), response_hours: Number(f.get("hours")), match_days: Number(f.get("days")), cooldown_days: Number(f.get("cooldown")), allow_doubles: f.has("doubles"), allow_join_requests: f.has("joins"), rules_text: f.get("rules"), scoring_rules: { best_of_sets: Number(f.get("sets")), set_games_to_win: Number(f.get("games")), set_tiebreak_points: Number(f.get("tiebreak")), deciding_set_type: f.get("deciding"), deciding_match_tiebreak_points: Number(f.get("matchtb")) } }));
+    const success = await command("settings", { enabled_ladder_ids: selected, join_deadline: f.get("joinDeadline"), title: f.get("title"), allow_offers: f.has("offers"), max_rank_gap: Number(f.get("gap")), response_hours: Number(f.get("hours")), match_days: Number(f.get("days")), cooldown_days: Number(f.get("cooldown")), allow_doubles: f.has("doubles"), allow_join_requests: f.has("joins"), rules_text: f.get("rules"), scoring_rules: { best_of_sets: Number(f.get("sets")), set_games_to_win: Number(f.get("games")), set_tiebreak_points: Number(f.get("tiebreak")), deciding_set_type: f.get("deciding"), deciding_match_tiebreak_points: Number(f.get("matchtb")) } });
+    setSaved(success);
+    if (success) onDirtyChange?.(false);
   }
   return <DefiligFoldout title="Ayarlar" icon={Settings}>
-    <form className="grid gap-4 p-3 sm:grid-cols-2 sm:p-4 [&>label]:min-w-0" onSubmit={submit} onChange={() => setSaved(false)}>
+    <form className="grid gap-4 p-3 sm:grid-cols-2 sm:p-4 [&>label]:min-w-0" onSubmit={submit} onChange={() => { setSaved(false); onDirtyChange?.(true); }}>
       <fieldset className="min-w-0 sm:col-span-2">
         <legend className="text-sm font-bold">Lig kategorileri</legend>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -45,7 +47,7 @@ export function DefiligSettingsForm({ settings: s, ladders, busy, command }: { s
       <label className="text-sm">Set tie-break hedefi<input name="tiebreak" type="number" className="input mt-1" min={5} max={15} defaultValue={s.scoring_rules.set_tiebreak_points} required /></label>
       <label className="text-sm">Karar seti<select name="deciding" className="input mt-1" defaultValue={s.scoring_rules.deciding_set_type}><option value="regular">Normal set</option><option value="match_tiebreak">Maç tie-breaki</option></select></label>
       <label className="text-sm">Maç tie-break hedefi<input name="matchtb" type="number" className="input mt-1" min={7} max={21} defaultValue={s.scoring_rules.deciding_match_tiebreak_points} required /></label>
-      <label className="flex min-h-11 items-center gap-3 text-sm"><input name="enabled" type="checkbox" defaultChecked={s.enabled} className="size-5 shrink-0 accent-[#2563eb]" /> Defilig’i oyunculara aç</label>
+      <label className="flex min-h-11 items-center gap-3 text-sm"><input name="offers" type="checkbox" defaultChecked={s.enabled} className="size-5 shrink-0 accent-[#2563eb]" /> Oyuncular maç teklifi gönderebilir</label>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input name="joins" type="checkbox" defaultChecked={s.allow_join_requests} className="size-5 shrink-0 accent-[#2563eb]" /> Katılım / hesap eşleştirme başvuruları açık</label>
       <label className="flex min-h-11 items-center gap-3 text-sm sm:col-span-2"><input name="doubles" type="checkbox" defaultChecked={s.allow_doubles} className="size-5 shrink-0 accent-[#2563eb]" /> Çiftler kategorilerinde teklif verilebilir</label>
       <label className="text-sm sm:col-span-2">Kulüp Defilig kuralları<textarea name="rules" className="input mt-1 min-h-28" defaultValue={s.rules_text} maxLength={4000} /></label>
