@@ -52,9 +52,10 @@ export function CompetitionAdminAccess({ members, tournaments, leagueId, leagueN
   </section>;
 }
 
-export function ScopedCompetitionDashboard({ league, defilig, tournament }: { league?: ReactNode; defilig?: ReactNode; tournament?: ReactNode }) {
-  const options = ([['defilig', 'Defilig', defilig], ['league', 'Lig', league], ['tournament', 'Turnuvalar', tournament]] as const).filter(option => Boolean(option[2]));
+export function ScopedCompetitionDashboard({ league, defilig, tournament, archive }: { archive?: ReactNode; league?: ReactNode; defilig?: ReactNode; tournament?: ReactNode }) {
+  const options = ([['defilig', 'Defilig', defilig], ['league', 'Lig', league], ['tournament', 'Turnuvalar', tournament], ['archive', 'Arşiv', archive]] as const).filter(option => Boolean(option[2]));
   const [selected, setSelected] = useState<string>(options[0]?.[0] ?? "");
   const active = options.find(option => option[0] === selected) ?? options[0];
-  return <div className="space-y-4"><h2 className="text-xl font-bold">Yarışma Yönetimi</h2><div className="flex gap-2">{options.map(([id, label]) => <button key={id} type="button" aria-pressed={active?.[0] === id} className={active?.[0] === id ? "primary-button" : "secondary-button"} onClick={() => setSelected(id)}>{label}</button>)}</div>{active?.[2] ?? <p>Bu hesap için yönetim yetkisi bulunmuyor.</p>}</div>;
+  if (options.length === 1) return active[2];
+  return <div className="space-y-4"><h2 className="text-xl font-bold">Yarışma Yönetimi</h2><div className="flex flex-wrap gap-2">{options.map(([id, label]) => <button key={id} type="button" aria-pressed={active?.[0] === id} className={active?.[0] === id ? "primary-button" : "secondary-button"} onClick={() => setSelected(id)}>{label}</button>)}</div>{active?.[2] ?? <p>Bu hesap için yönetim yetkisi bulunmuyor.</p>}</div>;
 }

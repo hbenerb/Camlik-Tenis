@@ -1,6 +1,6 @@
 # Admin lig taslağı
 
-2026–2027 sezonu Kasım 2026–Ekim 2027 arasındaki 12 ayı kapsar. Mavi **Lig** butonu ve bütün lig verileri yalnızca `admin` ve `super_admin` hesaplarına açıktır.
+2026–2027 sezonu Kasım 2026–Ekim 2027 arasındaki 12 ayı kapsar. Ana ekrandaki Lig kısayolu geçici olarak kapalıdır. Genel adminler ve ilgili sezonun yöneticileri **Admin Paneli → Arşiv → Kayıtlı lig sezonları** üzerinden lige ulaşabilir.
 
 | Kategori | Katılımcı/çift | İlk grup büyüklükleri | Yıllık maç |
 | --- | ---: | --- | ---: |
@@ -18,7 +18,7 @@ Sıralama ardışık gruplara bölünür. Grup 1 toplam grup sayısı kadar puan
 
 Admin Panel → **Lig** alanında lig adı, sezon başlangıç ayı, katılımcı sıralaması ve grup kapasiteleri düzenlenir. Ay etiketleri kayıtlı sezon başlangıcını izler. **Defilig** ayrı bir yönetim alanı ve bağımsız sıralama kopyasıdır; ayrıntılar [Defilig belgesinde](defilig.md).
 
-Lig butonu düzenleme alanı yerine doğrudan **Sıralama** sekmesini açar. Her oyuncunun/çiftin genel sıra numarası ve grubu görünür; gruplar başlıklarla ayrılır. Kategori ve grup seçilebilir. Düzenleme araçları Admin Panel → Lig alanındadır.
+Arşivden bir lig seçmek doğrudan **Sıralama** sekmesini açar. Her oyuncunun/çiftin genel sıra numarası ve grubu görünür; gruplar başlıklarla ayrılır. Kategoriler yan yana sekmelerle, grup açılır listeyle seçilir. Düzenleme araçları Admin Panel → Lig alanındadır.
 
 **Maçlar** sekmesi sadece `private.league_match_results` içinde kaydedilmiş oynanmış maçları gösterir; aylık fikstür karşılaşmaları oynanmış sayılmaz. Sonuçlar Admin Panel → Lig → **Lig maç sonuçları** alanında fikstür eşleşmesi, gerçek tarih/saat, kazanan, skor ve isteğe bağlı kort bilgisiyle kaydedilir veya düzeltilir. Maçlar günlere ayrılır; gün/hafta/ay/özel tarih aralığı, oyuncu, kategori, grup ve tarih sırası filtreleri kullanılabilir.
 

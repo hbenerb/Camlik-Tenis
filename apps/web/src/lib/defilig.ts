@@ -1,8 +1,8 @@
-export const DEFILIG_COLOR = "#ea580c";
+export const DEFILIG_COLOR = "#2563eb";
 export type DefiligSettings = {
   title: string; enabled: boolean; max_rank_gap: number; response_hours: number;
   match_days: number; revision: number; source_tournament_name: string; source_captured_at: string;
-  cooldown_days: number; allow_doubles: boolean; allow_join_requests: boolean; rules_text: string;
+  cooldown_days: number; allow_doubles: boolean; allow_join_requests: boolean; join_deadline: string; rules_text: string;
   scoring_rules: DefiligScoringRules;
 };
 export type DefiligEntry = {
@@ -33,7 +33,7 @@ export type DefiligJoinRequest = { id: string; user_id: string; full_name: strin
 export type DefiligCommand = (action: string, payload: Record<string, unknown>) => Promise<boolean>;
 export type DefiligSnapshot = {
   settings: DefiligSettings; is_admin: boolean;
-  ladders: { id: string; name: string; kind: "singles" | "doubles"; entries: DefiligEntry[] }[];
+  ladders: { id: string; name: string; enabled: boolean; kind: "singles" | "doubles"; entries: DefiligEntry[] }[];
   accounts: { player_id: string; user_id: string }[];
   challenges: DefiligChallenge[];
   players: DefiligPlayer[]; inactive_entries: DefiligEntry[];
@@ -60,4 +60,8 @@ export function defiligDateTimeInput(value = new Date().toISOString()) {
 }
 export function defiligDateLabel(value: string) {
   return new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(value));
+}
+
+export function defiligDeadlineLabel(date: string) {
+  return new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }).format(new Date(date));
 }

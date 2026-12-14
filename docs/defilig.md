@@ -1,6 +1,6 @@
 # Defilig
 
-Turuncu **Defilig** butonu genel adminlere ve yalnızca Defilig yönetimi atanmış kişilere görünür. Admin Panel → **Defilig** ayrı yönetim alanıdır; **Lig** de kendi yönetim alanına sahiptir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır. Ana Defilig ekranındaki **Düzenle / Yönet** düğmesi de yetkili yönetimi açar.
+Mavi **Defilig** butonunu genel adminler ve Defilig yöneticileri görür. Admin Paneli → **Defilig** alanı ile **Düzenle / Yönet** ekranında maç teklifi düğmesi gizlenir. Yetki modeli [yarışma yönetimi belgesinde](competition-admin-access.md) açıklanır.
 
 ## Başlangıç ve ayarlar
 
@@ -10,7 +10,13 @@ Başlangıçta X = **3 sıra**, yanıt süresi **72 saat**, kabulden sonra maç 
 
 Rövanş bekleme süresi **7 gün**dür. Varsayılan format iki set kazanan, 6 oyunluk setler, 7 puanlık set tie-breaki ve 10 puanlık karar maç tie-breakidir. Tek set/kısa set/normal karar seti, çiftler teklifleri, katılım başvuruları ve kulüp kural metni ayrı ayrı ayarlanır. Maçın formatı teklif anında kopyalanır; sonraki ayar değişikliği açık maçı değiştirmez. Tek set seçildiğinde normal set kullanılır.
 
-Oyuncu teklifleri ve katılım başvuruları açıktır. Oyuncuların giriş noktası **Mesajlar → Defilig** olur; turuncu ana buton yöneticilere özel kalır. Eşleştirilmemiş kullanıcı **Defilig’e katıl / hesabımı eşleştir** alanından mevcut listedeki kimliğini veya yeni katılımını yönetici onayına gönderir. Çiftler başvurusunda partner seçilir. Yönetici **Oyuncular ve hesap eşleştirmeleri** alanından doğrudan da eşleştirebilir. Otomatik isim benzerliğiyle hesap bağlanmaz; aynı oyuncunun bütün kategorileri ve çiftleri aynı hesabı kullanır. Adminler hesabı eşleştirilmemiş oyuncular adına da maç yönetebilir.
+Defilig şu anda yalnızca yöneticilere açık. **Defilig’i oyunculara aç** etkinleştirildiğinde üyeler **Mesajlar → Defilig** üzerinden erişir. Ana ekrandaki mavi kısayol yöneticilere özel kalır.
+
+Yönetici **Lig kategorileri** bölümünden en az bir kategori seçer. Başlangıçta beş kategori de seçilidir. Sıralamada seçili kategoriler yan yana sekmelerde görünür. Kapatılan kategorideki liste ve maçlar korunur. Yeni teklifler ve başvurular durur. Bekleyen başvuruları onaylamak için kategoriyi yeniden açmak gerekir.
+
+**Son katılım tarihi** başlangıçta 31 Aralık 2026 gün sonudur. Başvurular açık olduğunda seçilen tarih Türkiye saatine göre tam gün dahildir. Ertesi gün 00.00 itibarıyla katılma seçeneği kaybolur ve sunucu yeni başvuruları reddeder. Önceden yapılmış başvurular incelenebilir, maçlar devam edebilir. Yönetici tarihi değiştirebilir.
+
+Eşleştirilmemiş kullanıcı **Defilig’e katıl / hesabımı eşleştir** alanından mevcut listedeki kimliğini veya yeni katılımını yönetici onayına gönderir. Çiftler başvurusunda partner seçilir. Yönetici **Oyuncular ve hesap eşleştirmeleri** alanından doğrudan da eşleştirebilir. Otomatik isim benzerliğiyle hesap bağlanmaz; aynı oyuncunun bütün kategorileri ve çiftleri aynı hesabı kullanır. Adminler hesabı eşleştirilmemiş oyuncular adına da maç yönetebilir.
 
 Yönetici bağımsız Defilig oyuncuları ve çiftleri ekleyebilir/düzenleyebilir; kaynak turnuva kayıtları değiştirilmez. Katılımcılar silinmek yerine pasife alınır; geçmiş maçlar korunur ve geri dönen katılımcı en alttan başlar.
 

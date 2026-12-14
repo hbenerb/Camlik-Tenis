@@ -6,6 +6,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { LEAGUE_COLOR, leagueEntryGroup, type LeagueDraft } from "@/lib/league-draft";
 import { leagueResultMatches, type LeagueMatchResult } from "@/lib/league-match-results";
 import { CompetitionTabs } from "@/components/competition-ui";
+import { CompetitionCategoryTabs } from "@/components/competition-category-tabs";
 import { CompetitionMatchHistory } from "@/components/competition-match-history";
 
 export function LeaguePanel({ draft, isLoading, error, onBack }: {
@@ -34,7 +35,7 @@ export function LeaguePanel({ draft, isLoading, error, onBack }: {
   const ranked = selected?.entrants.map((entry, index) => ({ entry, rank: index + 1, group: leagueEntryGroup(selected, entry.id) })) ?? [];
   return <section aria-label="Lig" className="min-w-0 space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className="secondary-button gap-2" onClick={onBack}><ArrowLeft size={16} /> Geri</button>
+      <button type="button" className="secondary-button gap-2" onClick={onBack}><ArrowLeft size={16} /> Arşive dön</button>
       <h2 className="text-xl font-bold">Lig</h2>
       <span className="flex items-center gap-1 text-xs text-[var(--theme-muted)]"><ShieldCheck size={14} /> Admin</span>
     </div>
@@ -42,8 +43,13 @@ export function LeaguePanel({ draft, isLoading, error, onBack }: {
     {error ? <p role="alert" className="text-sm text-[var(--theme-warning-text)]">{error}</p> : null}
     {!draft ? <p role="status" className="text-sm">{isLoading ? "Lig yükleniyor…" : "Henüz Lig listesi bulunmuyor."}</p> : <>
       {tab === "standings" && selected ? <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm font-semibold">Kategori<select className="input mt-1" value={selected.key} onChange={event => { setCategory(event.target.value); setGroup("all"); }}>{draft.categories.map(item => <option key={item.key} value={item.key}>{item.name} ({item.entrants.length})</option>)}</select></label>
+        <div className="grid gap-3">
+          <CompetitionCategoryTabs
+            categories={draft.categories.map(item => ({ id: item.key, name: item.name, count: item.entrants.length }))}
+            value={selected.key}
+            onChange={id => { setCategory(id); setGroup("all"); }}
+            color={LEAGUE_COLOR}
+          />
           <label className="text-sm font-semibold">Grup<select className="input mt-1" value={selectedGroup} onChange={event => setGroup(event.target.value)}><option value="all">Tüm gruplar</option>{selected.group_sizes.map((size, index) => <option key={index} value={index + 1}>Grup {index + 1} ({size})</option>)}</select></label>
         </div>
         <ol className="mt-4 divide-y divide-[var(--theme-border)]" aria-label={`${selected.name} sıralaması`}>

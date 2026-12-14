@@ -35,13 +35,17 @@ export async function setup(t,{enabled=true}={}){
  const fixture=JSON.parse(readFileSync(new URL('../fixtures/finals-2026-10-13.json',import.meta.url),'utf8'));
  const draft=createLeagueDraft(fixture);
  await db.query('insert into public.tournaments values($1,$2,true),($3,$4,false),($5,$6,false)',[draft.source_tournament_id,'Kaynak',uid(901),'Yetkili turnuva',uid(902),'Diğer turnuva']);
- const migrations=['20261016160834_admin_league_draft','20261102120129_defilig_system_and_league_settings','20261102120332_explicit_defilig_table_denial','20261102135021_competition_match_history','20261214135924_scoped_competition_management','20261214135931_defilig_ladder_operations'];
+ const migrations=['20261016160834_admin_league_draft','20261102120129_defilig_system_and_league_settings','20261102120332_explicit_defilig_table_denial','20261102135021_competition_match_history','20261214135924_scoped_competition_management','20261214135931_defilig_ladder_operations','20261214170209_defilig_category_selection'];
  for(const [i,name]of migrations.entries()){
    await db.exec(readFileSync(new URL(`../../../../supabase/migrations/${name}.sql`,import.meta.url),'utf8'));
    if(i===0){await db.query('insert into public.league_drafts(id,name,source_tournament_id,source_tournament_name) values($1,$2,$3,$4)',[draft.id,draft.name,draft.source_tournament_id,draft.source_tournament_name]);for(const [n,c]of draft.categories.entries())await db.query('insert into public.league_draft_categories values($1,$2,$3,$4)',[draft.id,c.key,n,c]);}
  }
  await as(db,1);await grant(db,9,'defilig','1');
- if(enabled){const s=(await read(db)).settings;await command(db,'settings',{...s,enabled:true});}
+ if(enabled){
+   const s=(await read(db)).settings;
+   const [{tomorrow}]=(await db.query("select ((clock_timestamp() at time zone 'Europe/Istanbul')::date + 1)::text as tomorrow")).rows;
+   await command(db,'settings',{...s,enabled:true,join_deadline:s.join_deadline>tomorrow?s.join_deadline:tomorrow});
+ }
  let data=await read(db);const a=data.ladders[0].entries[3],b=data.ladders[0].entries[1];
  await command(db,'link',{player_id:a.player_ids[0],user_id:uid(2)});await command(db,'link',{player_id:b.player_ids[0],user_id:uid(3)});
  return{db,draft,a:a.id,b:b.id,playerA:a.player_ids[0],playerB:b.player_ids[0]};

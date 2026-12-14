@@ -322,7 +322,8 @@ export function TournamentDetailPanel({
       .sort((first, second) => first.display_order - second.display_order)[0]
       ?.id ?? "";
   const [detailTab, setDetailTab] = useState<TournamentDetailTab>("schedule");
-  const [scope, setScope] = useState<TournamentScheduleScope>("week");
+  const defaultScope = selectedTournament?.is_active === false ? "all" : "week";
+  const [scope, setScope] = useState<TournamentScheduleScope>(defaultScope);
   const [anchorDate, setAnchorDate] = useState(initialAnchorDate);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [playerSearch, setPlayerSearch] = useState("");
@@ -533,7 +534,7 @@ export function TournamentDetailPanel({
 
   function openSchedule() {
     setDetailTab("schedule");
-    setScope("week");
+    setScope(defaultScope);
     setAnchorDate(new Date(defaultAnchorTimestamp));
   }
 

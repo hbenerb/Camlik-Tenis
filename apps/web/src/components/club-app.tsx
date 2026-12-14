@@ -124,15 +124,15 @@ import { canManageCompetition, hasCompetitionAdminAccess, type CompetitionAccess
 import { DefiligPanel } from "@/components/defilig-panel";
 import { DEFILIG_COLOR } from "@/lib/defilig";
 import { LeagueAdminPanel } from "@/components/league-admin-panel";
-import { LeaguePanel } from "@/components/league-panel";
+import { competitionDateKey } from "@/lib/competition-matches";
+import { CompetitionArchive } from "@/components/competition-archive";
 import { LeaguePodiumIcon } from "@/components/league-podium-icon";
-import { LEAGUE_COLOR, LEAGUE_DRAFT_ID, prepareLeagueCategories } from "@/lib/league-draft";
+import { LEAGUE_DRAFT_ID, prepareLeagueCategories } from "@/lib/league-draft";
 import type { LeagueCategoryDraft, LeagueDraft } from "@/lib/league-draft";
 
 type AppTab =
   | "calendar"
   | "tournaments"
-  | "league"
   | "defilig"
   | "reservations"
   | "messages"
@@ -143,7 +143,7 @@ type ThemeMode = "light" | "dark";
 type DayAvailability = "past" | "bookable" | "future";
 type MatchType = "singles" | "doubles" | "lesson" | "tournament";
 type MatchReservationType = "singles" | "doubles";
-type AdminTab = "settings" | "members" | "reports" | "tournaments" | "league" | "defilig" | "permissions";
+type AdminTab = "settings" | "members" | "reports" | "tournaments" | "league" | "defilig" | "permissions" | "archive";
 type AdminReportRange = ReportWorkbookRange;
 type AdminReportSortField =
   | "date"
@@ -352,6 +352,7 @@ const adminTabLabels: Record<AdminTab, string> = {
   league: "Lig",
   defilig: "Defilig",
   permissions: "Yetkiler",
+  archive: "Arşiv",
 };
 
 const reportRangeLabels: Record<AdminReportRange, string> = {
@@ -1617,6 +1618,7 @@ export function ClubApp() {
     useState(false);
   const [members, setMembers] = useState<Profile[]>([]);
   const [activeTab, setActiveTab] = useState<AppTab>("calendar");
+  const adminReturnTab = useRef<Exclude<AppTab, "admin">>("calendar");
   const [calendarView, setCalendarView] = useState<CalendarView>("day");
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [isReservationOpen, setIsReservationOpen] = useState(false);
@@ -1710,9 +1712,11 @@ export function ClubApp() {
     [tournaments],
   );
 
-  const tournamentShortcuts = useMemo(
-    () => (isAdmin(profile) ? tournaments : tournaments.filter(t => t.is_active || canManageCompetition(profile, competitionAccess, "tournament", t.id))),
-    [profile, competitionAccess, tournaments],
+  // Retain scheduling for upcoming drafts, but keep closed past events in the archive.
+  const clubToday = competitionDateKey(currentTime.toISOString());
+  const bookableTournaments = useMemo(
+    () => tournaments.filter(t => t.is_active || t.finals_end_date >= clubToday),
+    [tournaments, clubToday],
   );
   const calendarTournamentMatches = useMemo(
     () =>
@@ -2779,7 +2783,7 @@ export function ClubApp() {
         setIsLeagueLoading(false);
         setProfile(null);
         setCompetitionAccess(null);
-        setActiveTab((current) => current === "league" || current === "defilig" ? "calendar" : current);
+        setActiveTab((current) => current === "defilig" ? "calendar" : current);
       }
       setUser((current) => current?.id === nextUser?.id ? current : nextUser);
     }
@@ -3434,17 +3438,17 @@ export function ClubApp() {
         ? profileOptionLabel(selectedOwner)
         : getDisplayName(profile, user);
     const nextMatchType =
-      reservationForm.match_type === "tournament" && !canManageReservations
+      reservationForm.match_type === "tournament" && (!canManageReservations || !bookableTournaments.length)
         ? "singles"
         : canMarkLesson
           ? reservationForm.match_type
           : "singles";
     const tournamentForForm =
-      tournaments.find(
+      bookableTournaments.find(
         (tournament) => tournament.id === reservationForm.tournament_id,
       ) ??
-      tournaments.find((tournament) => tournament.is_active) ??
-      tournaments[0] ??
+      bookableTournaments.find((tournament) => tournament.is_active) ??
+      bookableTournaments[0] ??
       null;
     const categoryForForm =
       tournamentForForm?.categories.find(
@@ -3638,7 +3642,7 @@ export function ClubApp() {
     );
 
     if (isTournamentReservationForm) {
-      const tournament = tournaments.find(
+      const tournament = bookableTournaments.find(
         (item) => item.id === reservationForm.tournament_id,
       );
       const category = tournament?.categories.find(
@@ -5761,17 +5765,51 @@ export function ClubApp() {
     ? "profile"
     : isGuest && activeTab !== "calendar" && activeTab !== "tournaments"
       ? "calendar"
-      : ((activeTab === "league" && (!canManageLeague || profile?.id !== user?.id)) || (activeTab === "defilig" && (!canManageDefilig || profile?.id !== user?.id)) || (activeTab === "admin" && !canAccessAdmin))
+      : ((activeTab === "defilig" && (!canManageDefilig || profile?.id !== user?.id)) || (activeTab === "admin" && !canAccessAdmin))
         ? "calendar"
         : activeTab;
-  const isTournamentView = visibleActiveTab === "tournaments" || visibleActiveTab === "league" || visibleActiveTab === "defilig";
+  const isTournamentView = visibleActiveTab === "tournaments" || visibleActiveTab === "defilig";
+  const isAdminView = visibleActiveTab === "admin";
+  const canBrowseLeagues = isAdmin(profile) || Boolean(competitionAccess?.user_id === profile?.id && competitionAccess?.grants.some(g => g.kind === "league"));
+  const archive = isAdminView && (canManageAnyTournament || canBrowseLeagues) ? (
+    <CompetitionArchive
+      key={user?.id}
+      tournaments={tournaments.filter(t => !t.is_active && canManageTournament(t.id))}
+      currentTime={currentTime}
+      league={canManageLeague ? leagueDraft : null}
+      leagueLoading={canManageLeague && isLeagueLoading}
+      leagueError={canManageLeague ? leagueError : null}
+    />
+  ) : undefined;
+
+  function openAdmin() {
+    if (visibleActiveTab === "admin") return;
+    adminReturnTab.current = visibleActiveTab;
+    setActiveTab("admin");
+  }
 
   return (
     <main
       className={`${themeClassName} min-h-screen w-full overflow-x-hidden bg-[#f7f6f1] text-[#17211c]`}
     >
       <header className="border-b border-[#ddd7c8] bg-[#fffdf8]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        {isAdminView ? (
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 sm:px-6 lg:hidden">
+            <button
+              className="flex min-h-11 items-center gap-1 justify-self-start rounded-md pr-2 text-[var(--theme-success-text)]"
+              onClick={() => setActiveTab(adminReturnTab.current)}
+              type="button"
+            >
+              <ChevronLeft aria-hidden="true" size={20} />
+              Geri
+            </button>
+            <h1 className="text-lg font-bold">Admin Paneli</h1>
+            <div className="justify-self-end">
+              <PageRefreshButton />
+            </div>
+          </div>
+        ) : null}
+        <div className={`mx-auto max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 ${isAdminView ? "hidden lg:flex" : "flex"}`}>
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <ClubMark size="banner" />
             <div className="min-w-0">
@@ -5808,14 +5846,10 @@ export function ClubApp() {
                 <LogOut size={16} />
               </button>
             </div>
-            {canAccessAdmin ? (
+            {canAccessAdmin && !isAdminView ? (
               <button
-                className={`h-8 rounded-md px-3 text-xs font-semibold lg:hidden ${
-                  visibleActiveTab === "admin"
-                    ? "bg-[#237000] text-white"
-                    : "border border-[#ddd7c8] bg-[#fffdf8] text-[#546257] hover:bg-[#eee9dd]"
-                }`}
-                onClick={() => setActiveTab("admin")}
+                className="h-8 rounded-md border border-[#ddd7c8] bg-[#fffdf8] px-3 text-xs font-semibold text-[#546257] hover:bg-[#eee9dd] lg:hidden"
+                onClick={openAdmin}
                 type="button"
               >
                 Admin
@@ -5835,15 +5869,13 @@ export function ClubApp() {
         {!isTournamentView ? (
           <aside className="hidden w-full lg:sticky lg:top-6 lg:block lg:self-start">
           <TournamentShortcutButtons
-            isManager={isAdmin(profile)}
             onOpen={(tournamentId) => {
               setSelectedTournamentId(tournamentId);
               setActiveTab("tournaments");
             }}
-            selectedTournamentId={null}
-            tournaments={tournamentShortcuts}
+            tournaments={activeTournaments}
           />
-          {canManageLeague ? <LeagueShortcutButton onOpen={() => setActiveTab("league")} name={leagueDraft?.name} /> : null}{canManageDefilig ? <DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /> : null}
+          {canManageDefilig ? <DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /> : null}
           <nav className="grid grid-cols-3 gap-1.5 lg:flex lg:flex-col lg:justify-start lg:gap-2">
             <NavButton
               icon={<CalendarDays size={22} />}
@@ -5879,9 +5911,9 @@ export function ClubApp() {
               <div className="hidden lg:block lg:w-full">
                 <NavButton
                   icon={<ShieldCheck size={18} />}
-                  isActive={visibleActiveTab === "admin"}
+                  isActive={isAdminView}
                   label="Admin"
-                  onClick={() => setActiveTab("admin")}
+                  onClick={openAdmin}
                 />
               </div>
             ) : null}
@@ -5894,19 +5926,17 @@ export function ClubApp() {
             isTournamentView ? "max-w-7xl" : "max-w-5xl"
           }`}
         >
-          {!isTournamentView ? (
+          {!isTournamentView && !isAdminView ? (
             <>
-              <div className="mb-3 lg:hidden">
+              <div className="lg:hidden">
                 <TournamentShortcutButtons
-                  isManager={isAdmin(profile)}
                   onOpen={(tournamentId) => {
                     setSelectedTournamentId(tournamentId);
                     setActiveTab("tournaments");
                   }}
-                  selectedTournamentId={null}
-                  tournaments={tournamentShortcuts}
+                  tournaments={activeTournaments}
                 />
-                {canManageLeague ? <LeagueShortcutButton onOpen={() => setActiveTab("league")} name={leagueDraft?.name} /> : null}{canManageDefilig ? <DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /> : null}
+                {canManageDefilig ? <DefiligShortcutButton onOpen={() => setActiveTab("defilig")} /> : null}
               </div>
               {isGuest && visibleActiveTab !== "calendar" ? (
                 <nav className="mb-3 grid grid-cols-1 gap-1.5 lg:hidden">
@@ -5997,7 +6027,7 @@ export function ClubApp() {
             </div>
           ) : null}
 
-          {isLoading && visibleActiveTab !== "league" ? (
+          {isLoading ? (
             <div className="flex min-h-[360px] items-center justify-center rounded-md border border-[#ddd7c8] bg-[#fffdf8]">
               <div className="flex items-center gap-2 text-sm text-[#546257]">
                 <RefreshCw className="animate-spin" size={18} />
@@ -6018,16 +6048,12 @@ export function ClubApp() {
                 canManageTournament(selectedTournamentId ?? activeTournaments[0]?.id ?? "") ? openTournamentMatchEditor : undefined
               }
               selectedTournamentId={selectedTournamentId}
-              tournaments={tournaments}
+              tournaments={activeTournaments}
             />
           ) : null}
 
           {visibleActiveTab === "defilig" && canManageDefilig && user ? (
             <DefiligPanel key={user.id} userId={user.id} admin members={members} onBack={() => setActiveTab("calendar")} />
-          ) : null}
-
-          {visibleActiveTab === "league" && canManageLeague ? (
-            <LeaguePanel key={user?.id} draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onBack={() => setActiveTab("calendar")} />
           ) : null}
 
           {!isLoading && visibleActiveTab === "calendar" ? (
@@ -6113,6 +6139,7 @@ export function ClubApp() {
 
           {!isLoading && visibleActiveTab === "admin" && profile && !isAdmin(profile) && canAccessAdmin ? (
             <ScopedCompetitionDashboard
+              archive={archive}
               league={canManageLeague ? <LeagueAdminPanel draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onSave={saveLeagueDraft} onReload={loadLeagueData} onBack={() => setActiveTab("calendar")} /> : undefined}
               defilig={canManageDefilig && user ? <DefiligPanel key={user.id} userId={user.id} admin settingsMode members={members} /> : undefined}
               tournament={competitionAccess?.grants.some(g => g.kind === "tournament") ? <TournamentAdminPanel courts={courts} isSaving={isSaving} canCreate={false} onCreateTournament={createTournament} onSelectedTournamentChange={setSelectedTournamentId} onUpdateTournament={updateTournament} selectedTournamentId={selectedTournamentId} tournaments={tournaments.filter(t => canManageTournament(t.id))} /> : undefined}
@@ -6121,6 +6148,7 @@ export function ClubApp() {
 
           {!isLoading && visibleActiveTab === "admin" && profile && isAdmin(profile) ? (
             <AdminPanel
+              archiveAdmin={archive}
               permissionsAdmin={<CompetitionAdminAccess members={members} tournaments={tournaments} leagueId={LEAGUE_DRAFT_ID} leagueName={leagueDraft?.name ?? "Lig"} />}
               leagueAdmin={<LeagueAdminPanel draft={leagueDraft} isLoading={isLeagueLoading} error={leagueError} onSave={saveLeagueDraft} onReload={loadLeagueData} onBack={() => setActiveTab("calendar")} />}
               defiligAdmin={user ? <DefiligPanel key={user.id} userId={user.id} admin settingsMode members={members} /> : null}
@@ -6175,7 +6203,7 @@ export function ClubApp() {
           canCreatePastReservation={canManageReservations}
           canMarkLesson={canMarkLesson}
           canChooseOwner={canManageReservations}
-          canUseTournament={canManageReservations}
+          canUseTournament={canManageReservations && bookableTournaments.length > 0}
           currentTime={currentTime}
           form={reservationForm}
           isSaving={isSaving}
@@ -6195,7 +6223,7 @@ export function ClubApp() {
           timeSlots={timeSlots}
           tournamentMatches={calendarTournamentMatches}
           tournamentTimeSlots={tournamentTimeSlots}
-          tournaments={tournaments}
+          tournaments={bookableTournaments}
         />
       ) : null}
 
@@ -7600,6 +7628,7 @@ function ProfilePanel({
 
 function AdminPanel({
   permissionsAdmin,
+  archiveAdmin,
   leagueAdmin,
   defiligAdmin,
   adminNotifications,
@@ -7628,6 +7657,7 @@ function AdminPanel({
   tournaments,
 }: {
   permissionsAdmin: ReactNode;
+  archiveAdmin: ReactNode;
   leagueAdmin: ReactNode;
   defiligAdmin: ReactNode;
   adminNotifications: AppNotification[];
@@ -7748,15 +7778,16 @@ function AdminPanel({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="grid grid-cols-3 rounded-md border border-[#cfc8b8] bg-white p-1 sm:grid-cols-6">
+      <div className="grid grid-cols-4 rounded-md border border-[#cfc8b8] bg-white p-1 xl:grid-cols-8">
         {(Object.keys(adminTabLabels) as AdminTab[]).map((tab) => (
           <button
-            className={`h-10 min-w-0 rounded px-1 text-xs font-semibold min-[380px]:px-2 min-[380px]:text-sm ${
+            className={`min-h-11 min-w-0 rounded px-0.5 text-xs! font-semibold min-[380px]:text-sm! ${
               adminTab === tab
                 ? "bg-[#237000] text-white"
                 : "text-[#546257] hover:bg-[#eee9dd]"
             }`}
             key={tab}
+            aria-pressed={adminTab === tab}
             onClick={() => setAdminTab(tab)}
             type="button"
           >
@@ -7765,6 +7796,7 @@ function AdminPanel({
         ))}
       </div>
 
+      {adminTab === "archive" ? archiveAdmin : null}
       {adminTab === "permissions" ? permissionsAdmin : null}
       {adminTab === "league" ? leagueAdmin : null}
       {adminTab === "defilig" ? defiligAdmin : null}
@@ -11288,32 +11320,11 @@ function DefiligShortcutButton({ onOpen }: { onOpen: () => void }) {
   </button>;
 }
 
-function LeagueShortcutButton({ onOpen, name }: { onOpen: () => void; name?: string }) {
-  return (
-    <button
-      className="tournament-shortcut-button mb-3 flex min-h-28 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold text-white transition hover:opacity-90 lg:min-h-14 lg:py-2"
-      onClick={onOpen}
-      style={{ backgroundColor: LEAGUE_COLOR, borderColor: LEAGUE_COLOR, "--tournament-button-depth": darkenHexColor(LEAGUE_COLOR) } as CSSProperties}
-      type="button"
-    >
-      <LeaguePodiumIcon accent={LEAGUE_COLOR} className="size-16 shrink-0 lg:size-9" />
-      <span className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5">
-        <span className="text-xl font-extrabold min-[380px]:text-2xl lg:text-sm">Lig</span>
-        <span className="text-xs font-medium opacity-90 lg:text-[10px]">{name ?? "12 aylık lig taslağı"}</span>
-      </span>
-    </button>
-  );
-}
-
 function TournamentShortcutButtons({
-  isManager,
   onOpen,
-  selectedTournamentId,
   tournaments,
 }: {
-  isManager: boolean;
   onOpen: (tournamentId: string) => void;
-  selectedTournamentId: string | null;
   tournaments: TournamentWithDetails[];
 }) {
   if (!tournaments.length) {
@@ -11333,10 +11344,7 @@ function TournamentShortcutButtons({
 
         return (
           <button
-            aria-pressed={selectedTournamentId === tournament.id}
-            className={`tournament-shortcut-button flex min-h-28 w-full min-w-0 items-center justify-between gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold transition hover:opacity-90 lg:min-h-14 lg:py-2 ${
-              tournament.is_active ? "" : "opacity-70"
-            }`}
+            className="tournament-shortcut-button flex min-h-28 w-full min-w-0 items-center justify-between gap-3 overflow-hidden rounded-lg border px-3 py-3 text-left font-semibold transition hover:opacity-90 lg:min-h-14 lg:py-2"
             key={tournament.id}
             onClick={() => onOpen(tournament.id)}
             style={{
@@ -11378,11 +11386,6 @@ function TournamentShortcutButtons({
                 </span>
               </span>
             </span>
-            {!tournament.is_active && isManager ? (
-              <span className="shrink-0 rounded bg-[#f1eee5] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[#68756b]">
-                Pasif
-              </span>
-            ) : null}
           </button>
         );
       })}

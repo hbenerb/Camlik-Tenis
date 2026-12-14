@@ -1,5 +1,122 @@
 import assert from 'node:assert/strict';import test from 'node:test';
-import {setup,as,read,command,uid,offer,normalSets} from './helpers/defilig-system.mjs';
+import {setup,as,read,command,grant,uid,offer,normalSets} from './helpers/defilig-system.mjs';
+
+test('category settings validate the selection, enforce Defilig scope, and survive older clients', async t => {
+  const {db, draft} = await setup(t);
+  const initial = await read(db);
+  assert.equal(initial.ladders.length, 5);
+  assert(initial.ladders.every(l => l.enabled === true));
+  const selection = ['men', 'mixed-doubles'];
+  const payload = {...initial.settings, enabled_ladder_ids: selection};
+  await grant(db, 6, 'league', draft.id);
+  for (const user of [2, 6]) {
+    await as(db, user);
+    await assert.rejects(command(db, 'settings', payload), {code: '42501'});
+  }
+
+  await as(db, 9);
+  for (const ids of [[], null, 'men', ['men', null], ['men', 'men'], ['men', 'unknown']]) {
+    await assert.rejects(command(db, 'settings', {...payload, enabled_ladder_ids: ids}), {code: '22023'});
+  }
+  const saved = await command(db, 'settings', payload, initial.settings.revision);
+  assert.equal(saved.settings.revision, initial.settings.revision + 1);
+  assert.deepEqual(saved.ladders.filter(l => l.enabled).map(l => l.id), selection);
+  await assert.rejects(command(db, 'settings', {...payload, enabled_ladder_ids: ['women']}, initial.settings.revision), {code: '40001'});
+
+  await as(db, 1);
+  const legacy = {...(await read(db)).settings, response_hours: 48};
+  delete legacy.enabled_ladder_ids;
+  await command(db, 'settings', legacy);
+  const current = await read(db);
+  assert.equal(current.settings.response_hours, 48);
+  assert.deepEqual(current.ladders.map(l => [l.id, l.enabled]), initial.ladders.map(l => [l.id, selection.includes(l.id)]));
+});
+
+test('the Istanbul deadline includes its final day, permits pending reviews and can be extended', async t => {
+  const {db, a, b} = await setup(t, {enabled: false});
+  const initial = await read(db);
+  assert.equal(initial.settings.join_deadline, '2026-12-31');
+  const [{today, yesterday, tomorrow, hour}] = (await db.query(`
+    select d::date::text today, (d::date - 1)::text yesterday, (d::date + 1)::text tomorrow,
+           extract(hour from d)::int as hour from (select clock_timestamp() at time zone 'Europe/Istanbul' as d) local_time
+  `)).rows;
+  // Keep the database session date different from the club's date.
+  await db.exec(hour < 14 ? "set time zone 'Etc/GMT+12'" : "set time zone 'Pacific/Kiritimati'");
+  await as(db, 9);
+  const payload = {...initial.settings, enabled: true};
+  for (const invalid of [null, 'infinity', '2026-02-30', 'today']) {
+    await assert.rejects(command(db, 'settings', {...payload, join_deadline: invalid, enabled_ladder_ids: ['women']}), {code: '22023'});
+  }
+  const active = await command(db, 'settings', {...payload, join_deadline: today}, initial.settings.revision);
+  assert(active.ladders.every(l => l.enabled));
+  await as(db, 8);
+  const request = (await command(db, 'request_join', {ladder_id: 'men'})).join_requests[0];
+  assert.equal(request.status, 'pending');
+
+  await as(db, 9);
+  await command(db, 'settings', {...payload, join_deadline: yesterday});
+  const legacy = {...payload};
+  delete legacy.join_deadline;
+  assert.equal((await command(db, 'settings', legacy)).settings.join_deadline, yesterday);
+  await as(db, 4);
+  await assert.rejects(command(db, 'request_join', {ladder_id: 'women', join_deadline: tomorrow}), /başvuru süresi/);
+  await assert.rejects(db.query("select private.defilig_apply_command('request_join', '{}', 1)"), {code: '42501'});
+  await as(db, 9);
+  const approved = await command(db, 'review_join', {request_id: request.id, approved: true});
+  assert.equal(approved.join_requests.find(r => r.id === request.id).status, 'approved');
+  await as(db, 2);
+  assert.equal((await offer(db, a, b)).status, 'pending');
+
+  await as(db, 9);
+  await command(db, 'settings', {...payload, join_deadline: tomorrow});
+  await as(db, 4);
+  assert.equal((await command(db, 'request_join', {ladder_id: 'women'})).join_requests[0].status, 'pending');
+});
+
+test('closing a category blocks new offers and enrollment but preserves in-flight matches, ranks and history', async t => {
+  const {db, a, b} = await setup(t);
+  const initial = await read(db);
+  const men = initial.ladders.find(l => l.id === 'men');
+  await as(db, 8);
+  const pending = await command(db, 'request_join', {ladder_id: men.id, player_id: men.entries[4].player_ids[0]});
+  const request = pending.join_requests[0];
+
+  async function setCategories(ids) {
+    await as(db, 9);
+    return command(db, 'settings', {...(await read(db)).settings, enabled_ladder_ids: ids});
+  }
+  await setCategories(['women']);
+  await assert.rejects(command(db, 'review_join', {request_id: request.id, approved: true}), /kapalı/i);
+  const rejected = await command(db, 'review_join', {request_id: request.id, approved: false});
+  assert.equal(rejected.join_requests.find(r => r.id === request.id).status, 'declined');
+  await assert.rejects(offer(db, a, b), /kapalı/i);
+  await as(db, 2);
+  await assert.rejects(command(db, 'challenge', {challenger_id: a, defender_id: b, ladder_id: 'women'}), /kapalı/i);
+  await as(db, 4);
+  await assert.rejects(command(db, 'request_join', {ladder_id: men.id}), /kapalı/i);
+  const open = await command(db, 'request_join', {ladder_id: 'women'});
+  assert(open.join_requests.some(r => r.ladder_id === 'women' && r.status === 'pending'));
+
+  await setCategories([men.id, 'women']);
+  await as(db, 2);
+  const match = await offer(db, a, b);
+  await setCategories(['women']);
+  await as(db, 3);
+  await command(db, 'accept', {challenge_id: match.id});
+  await as(db, 2);
+  await command(db, 'report', {challenge_id: match.id, winner_id: a, score_sets: normalSets, result_kind: 'normal'});
+  await as(db, 3);
+  await command(db, 'confirm', {challenge_id: match.id});
+  await as(db, 4);
+  assert.equal((await read(db)).challenges.find(c => c.id === match.id).status, 'completed');
+
+  const restored = await setCategories(initial.ladders.map(l => l.id));
+  const order = men.entries.map(e => e.id);
+  order.splice(3, 1);
+  order.splice(1, 0, a);
+  assert.deepEqual(restored.ladders.find(l => l.id === men.id).entries.map(e => e.id), order);
+  assert.equal(restored.challenges.find(c => c.id === match.id).score, '6-4 6-3');
+});
 
 test('offer → peer scheduling and private messages → tennis result → opposing confirmation moves rank once',async t=>{
  const {db,a,b}=await setup(t);await as(db,2);const c=await offer(db,a,b);
